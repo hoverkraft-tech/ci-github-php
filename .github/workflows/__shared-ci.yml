@@ -4,7 +4,7 @@ on:
 permissions: {}
 jobs:
   linter:
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@c0b651dd3d5f9ce5eff49c3c675c1f5c7f2ca581 # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -65,7 +65,7 @@ jobs:
     with:
       scenario: ${{ matrix.scenario }}
     permissions:
-      actions: write
+      actions: read
       contents: read
       pull-requests: write
   test-action-lint:
@@ -77,7 +77,7 @@ jobs:
     with:
       scenario: ${{ matrix.scenario }}
     permissions:
-      actions: write
+      actions: read
       contents: read
       pull-requests: write
   test-workflow-documentation:
@@ -98,7 +98,7 @@ jobs:
       - test-action-test
       - test-action-lint
       - test-workflow-documentation
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@c0b651dd3d5f9ce5eff49c3c675c1f5c7f2ca581 # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -127,6 +127,6 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: hoverkraft-tech/ci-github-common/actions/check-jobs@c0b651dd3d5f9ce5eff49c3c675c1f5c7f2ca581 # PR #683 (unreleased)
+      - uses: hoverkraft-tech/ci-github-common/actions/check-jobs@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
         with:
           job-results: ${{ toJSON(needs) }}

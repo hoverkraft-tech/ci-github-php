@@ -19,11 +19,11 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     permissions:
-      actions: write
+      actions: read
     steps:
       # Read artifacts after the producer finishes, as downstream consumers do.
       - name: Assert - Download the native report artifact
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@c0b651dd3d5f9ce5eff49c3c675c1f5c7f2ca581 # PR #683 (unreleased)
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
         with:
           artifact-ids: ${{ inputs.artifact-id }}
           path: downloaded-reports
@@ -52,18 +52,6 @@ jobs:
             }
       - name: Cleanup - Remove verified negative fixture evidence
         if: inputs.discard-fixture
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          ARTIFACT_ID: ${{ inputs.artifact-id }}
+        uses: hoverkraft-tech/ci-github-common/.github/actions/discard-report-fixtures@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
         with:
-          script: |
-            const fs = require('node:fs');
-            const assert = require('node:assert/strict');
-            const result = JSON.parse(fs.readFileSync('downloaded-reports/result.json','utf8'));
-            assert.match(result.id, /^[a-f0-9-]{36}$/);
-            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {...context.repo,run_id:context.runId,per_page:100});
-            const names = [`ci-report-v2-registration-${result.id}`, `ci-report-v2-result-${result.id}`];
-            const owned = artifacts.filter(artifact => names.includes(artifact.name));
-            assert.equal(owned.length, 2);
-            assert.ok(owned.some(artifact => String(artifact.id) === process.env.ARTIFACT_ID));
-            for (const artifact of owned) await github.rest.actions.deleteArtifact({...context.repo,artifact_id:artifact.id});
+          artifact-ids: ${{ inputs.artifact-id }}

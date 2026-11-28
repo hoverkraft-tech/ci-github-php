@@ -100,7 +100,7 @@ jobs:
     if: needs.test.outputs.report-artifact-id != ''
     uses: $/.github/workflows/__assert-report-artifact.yml
     permissions:
-      actions: write
+      actions: read
     with:
       artifact-id: ${{ needs.test.outputs.report-artifact-id }}
       expected-reports: ${{ needs.test.outputs.expected-reports }}
