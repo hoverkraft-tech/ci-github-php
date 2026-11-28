@@ -67,7 +67,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      pull-requests: write
   test-action-lint:
     strategy:
       fail-fast: false
@@ -79,7 +78,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      pull-requests: write
   test-workflow-documentation:
     uses: $/.github/workflows/__test-workflow-documentation.yml
     permissions:
