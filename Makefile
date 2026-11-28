@@ -28,7 +28,8 @@ deps-audit: ## Audit action and fixture dependencies
 	done
 
 test: ## Run fixture lint and Composer project tests
-	composer --working-dir=tests/php-project lint:ci
+	mkdir -p .cache/reports
+	CI_REPORTS_DIR="$(CURDIR)/.cache/reports" composer --working-dir=tests/php-project lint:ci
 	@set -e; for directory in $(COMPOSER_DIRECTORIES); do \
 		if php -r 'exit(isset(json_decode(file_get_contents($$argv[1]), true)["scripts"]["test"]) ? 0 : 1);' "$$directory/composer.json"; then \
 			composer --working-dir="$$directory" test; \

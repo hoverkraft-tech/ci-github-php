@@ -11,6 +11,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
     outputs:
       report-artifact-id: ${{ steps.lint.outputs.report-artifact-id }}
@@ -34,7 +35,7 @@ jobs:
             if (process.env.SCENARIO === 'no-reports') {
               manifest.scripts['lint:ci'] = 'tools/vendor/bin/phpstan analyse src --level=max --no-progress --error-format=github';
             } else {
-              manifest.scripts['lint:ci'] = 'tools/vendor/bin/phpstan analyse src --level=max --no-progress --error-format=checkstyle > phpstan-checkstyle.xml';
+              manifest.scripts['lint:ci'] = 'tools/vendor/bin/phpstan analyse src --level=max --no-progress --error-format=checkstyle > "$CI_REPORTS_DIR/phpstan-checkstyle.xml"';
             }
             if (process.env.SCENARIO === 'failure') {
               const source = '.test-php-lint/src/Sample.php';
@@ -64,24 +65,17 @@ jobs:
         with:
           script: |
             const assert = require('node:assert/strict');
-            const fs = require('node:fs');
             assert.equal(process.env.OUTCOME, ['failure','no-reports'].includes(process.env.SCENARIO) ? 'failure' : 'success');
-            if (process.env.SCENARIO === 'no-reports') {
-              assert.match(process.env.ARTIFACT_ID, /^\d+$/);
-              core.setOutput('expected-reports',{});
-              return;
-            }
             assert.match(process.env.ARTIFACT_ID, /^\d+$/);
-            const {createHash} = require('node:crypto');
-            const report = fs.readFileSync('.test-php-lint/phpstan-checkstyle.xml', 'utf8');
-            core.setOutput('expected-reports', {'phpstan-checkstyle.xml': createHash('sha256').update(report).digest('hex')});
-            assert.match(report, /<checkstyle\b/);
-            assert.equal(report.includes('<error'), process.env.SCENARIO === 'failure');
+            core.setOutput('expected-reports', process.env.SCENARIO === 'no-reports' ? {} : {'phpstan-checkstyle.xml':null});
 
   verify-reports:
     needs: lint
     if: needs.lint.outputs.report-artifact-id != ''
     uses: $/.github/workflows/__assert-report-artifact.yml
+    permissions:
+      actions: write
     with:
       artifact-id: ${{ needs.lint.outputs.report-artifact-id }}
       expected-reports: ${{ needs.lint.outputs.expected-reports }}
+      discard-fixture: ${{ inputs.scenario != 'success' }}

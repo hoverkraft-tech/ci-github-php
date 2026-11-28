@@ -1,10 +1,6 @@
 name: Internal - Test Composer PHP version discovery
 on:
   workflow_call:
-    outputs:
-      report-plan:
-        description: Expected native report plan.
-        value: ${{ jobs.unit.outputs.report-plan }}
 permissions: {}
 jobs:
   unit:
