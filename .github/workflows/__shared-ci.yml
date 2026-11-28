@@ -4,7 +4,7 @@ on:
 permissions: {}
 jobs:
   linter:
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@24f2afc2ecc7a7a70021600055217d25fc102f88 # PR #683 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -98,7 +98,7 @@ jobs:
       - test-action-test
       - test-action-lint
       - test-workflow-documentation
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@24f2afc2ecc7a7a70021600055217d25fc102f88 # PR #683 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -127,6 +127,6 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: hoverkraft-tech/ci-github-common/actions/check-jobs@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
+      - uses: hoverkraft-tech/ci-github-common/actions/check-jobs@24f2afc2ecc7a7a70021600055217d25fc102f88 # PR #683 (unreleased)
         with:
           job-results: ${{ toJSON(needs) }}

@@ -38,7 +38,7 @@ jobs:
             const scenario = process.env.SCENARIO;
             if (scenario === 'preparation') {
               await fs.writeFile(path.join(directory, 'prepare.php'), '<?php if ($argc !== 1) { throw new RuntimeException("Unexpected test arguments"); } file_put_contents("prepared.txt", "ready");');
-              manifest.scripts['test:ci'] = ['@php prepare.php', '@test --log-junit="$CI_REPORTS_DIR/junit.xml" --no-coverage'];
+              manifest.scripts['test:ci'] = ['@php prepare.php', 'phpunit --log-junit="$CI_REPORTS_DIR/junit.xml" --no-coverage'];
             }
             if (scenario === 'composer-command') {
               await fs.writeFile(path.join(directory, 'custom.php'), `<?php
@@ -48,7 +48,7 @@ jobs:
               manifest.scripts['test:ci'] = '@php custom.php';
             }
             if (scenario === 'failing-command') {
-              manifest.scripts['test:ci'] = ['@test --log-junit="$CI_REPORTS_DIR/junit.xml" --no-coverage', "@php -r 'exit(7);'"];
+              manifest.scripts['test:ci'] = ['phpunit --log-junit="$CI_REPORTS_DIR/junit.xml" --no-coverage', "@php -r 'exit(7);'"];
             }
             if (scenario === 'failing-tests') {
               const test = path.join(directory, 'tests/SampleTest.php');
