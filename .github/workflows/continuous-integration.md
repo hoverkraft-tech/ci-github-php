@@ -63,49 +63,29 @@ without installing the project, for example before isolated package checks.
 
 ### Reports and coverage
 
-Lint and test jobs retain native diagnostics in one artifact per execution.
-They post no PR comments and need no publication permissions. Configure native
-test reports (JUnit or TAP) and lint reports (for example Checkstyle or SARIF).
-Missing required reports fail even when the tool command exits successfully.
-Available reports are retained after failures.
+Lint and test actions register their expected native reports before execution.
+Composer scripts write into the fresh CI_REPORTS_DIR and honor CI_TEST_COVERAGE.
+Tests default to junit.xml plus cobertura.xml. Configure test-results,
+test-coverage and lint-results for other native paths. Missing or malformed
+required reports fail the producer, including after a successful command.
+The highest configured runtime collects coverage; all runtimes retain test results.
 
-Tests require Cobertura by default. The highest configured runtime contributes
-coverage; every runtime retains its test results. Set `test: '{"coverage":false}'`
-for tests that deliberately produce no Cobertura. The command still controls
-instrumentation. Custom `test.coverage-reports` describes Cobertura file paths,
-Linguist languages and stable component labels; it belongs beside the producer.
-Separate components stay separate. Merge shards in the framework first.
+Call common ci-reports once after all producer jobs, with if: always(), all
+producers in needs and job-results: toJSON(needs). No report plan or artifact
+inventory is forwarded. Publication defaults to annotations for lint and test
+results, and GitHub coverage when available, with comment or summary fallback.
+Select destinations through lint-reporters, test-results-reporters and
+test-coverage-reporters on that one reporting workflow.
 
-Call the common workflow once after producer workflows. It reads their complete
-report plans from `needs`, regardless of calling job names:
+Producers need contents: read and actions: read. The reporting caller needs
+actions: read, contents: read, pull-requests: write, code-quality: write,
+id-token: write and security-events: write. Publisher jobs receive only their
+required permissions and never run project code.
 
-```yaml
-reports:
-  needs: [checks]
-  if: ${{ always() }}
-  uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@<commit-sha>
-  permissions:
-    contents: read
-    pull-requests: write
-    code-quality: write
-    id-token: write
-  with:
-    job-results: ${{ toJSON(needs) }}
-    coverage: github
-```
-
-Select `coverage: none` (default) for summaries, `github` for native GitHub
-coverage, or `codecov`. Both publishers consume validated Cobertura. Native
-GitHub coverage requires repository enablement and a default-branch baseline.
-The reporting workflow owns one CI comment and the `CI reports complete` check.
-Forks retain diagnostics without write operations. Partial reruns require
-rerunning all producers. Producer workflows test the PR head or push revision.
-
-Standalone action jobs forward their `report-plan` output. Custom outer matrices
-must forward a complete plan derived from their configuration; GitHub's last
-successful matrix output does not describe all executions. See the common
-[recording action](https://github.com/hoverkraft-tech/ci-github-common/tree/main/actions/quality/record-ci-reports)
-for the advanced contract. No collector-side coverage inventory is needed.
+Add a required CI complete job with if: always(), direct needs on every required
+producer and reports, and common actions/check-jobs with job-results: toJSON(needs).
+Report completion validates evidence and publication. It can succeed while
+displaying failing tests; the separate gate rejects failed or unexpectedly skipped jobs.
 
 ### Generated application files and documentation
 
@@ -156,6 +136,7 @@ responsible for compatibility across every supported PHP version. Release caller
 
 ### Permissions
 
+- **`actions`**: `read`
 - **`contents`**: `read`
 
 <!-- overview:end -->
@@ -172,8 +153,9 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-php/.github/workflows/continuous-integration.yml@f8d7617370279021ecf35ff6fe4e3a72598bc34b # feat/native-github-coverage
+    uses: hoverkraft-tech/ci-github-php/.github/workflows/continuous-integration.yml@c39ce9ed624003554e3fb2f75bd5f3fdf12ec4e6 # feat/native-github-coverage
     permissions:
+      actions: read
       contents: read
     with:
       # JSON array of Linux runner labels. Applies to every job, including the configuration job.
@@ -210,7 +192,7 @@ jobs:
       # Default: `true`
       lint: "true"
 
-      # true for defaults, a Composer script, or JSON options (command, coverage boolean, coverage-reports array, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.
+      # true for defaults, a Composer script, or JSON options (command, coverage boolean, test-results paths, test-coverage paths, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.
       # Default: `true`
       test: "true"
 
@@ -227,9 +209,6 @@ jobs:
       # Review dependency changes on pull requests.
       # Default: `true`
       dependency-review: true
-
-      # Expected producer metadata supplied by reusable workflows. Leave empty for standalone use.
-      report-plan: ""
 ```
 
 <!-- usage:end -->
@@ -250,7 +229,7 @@ jobs:
 | **`ignore-scripts`**       | Disable Composer installation scripts. Explicit project commands still run.                                                                                                                                                                  | **false**    | **boolean** | `true`                                           |
 | **`ignore-plugins`**       | Disable Composer plugins during installation. When false, Composer allow-plugins configuration still applies.                                                                                                                                | **false**    | **boolean** | `true`                                           |
 | **`lint`**                 | Composer lint script name or a JSON object with `command` (default `lint:ci`). Pass "false", "null" or an empty string to disable.                                                                                                           | **false**    | **string**  | `true`                                           |
-| **`test`**                 | true for defaults, a Composer script, or JSON options (command, coverage boolean, coverage-reports array, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.                                        | **false**    | **string**  | `true`                                           |
+| **`test`**                 | true for defaults, a Composer script, or JSON options (command, coverage boolean, test-results paths, test-coverage paths, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.                       | **false**    | **string**  | `true`                                           |
 | **`package`**              | Validate a public Composer source distribution from the Git repository root.                                                                                                                                                                 | **false**    | **string**  | `false`                                          |
 |                            | Pass "false" (the default) to disable, "true" for archive and autoload checks,                                                                                                                                                               |              |             |                                                  |
 |                            | or a JSON object with `tests` for additional commands in an isolated Composer consumer.                                                                                                                                                      |              |             |                                                  |
@@ -258,19 +237,11 @@ jobs:
 |                            | vendor/bin is on PATH; PACKAGE_NAME, PACKAGE_INSTALL_PATH and PACKAGE_ARCHIVE_PATH identify the package.                                                                                                                                     |              |             |                                                  |
 |                            | Unknown options and non-string tests are rejected before distribution checks.                                                                                                                                                                |              |             |                                                  |
 | **`dependency-review`**    | Review dependency changes on pull requests.                                                                                                                                                                                                  | **false**    | **boolean** | `true`                                           |
-| **`report-plan`**          | Expected producer metadata supplied by reusable workflows. Leave empty for standalone use.                                                                                                                                                   | **false**    | **string**  | -                                                |
 
 <!-- inputs:end -->
 <!-- secrets:start -->
 <!-- secrets:end -->
 <!-- outputs:start -->
-
-## Outputs
-
-| **Output**        | **Description**                                                      |
-| ----------------- | -------------------------------------------------------------------- |
-| **`report-plan`** | Complete expected report plan, consumed automatically by ci-reports. |
-
 <!-- outputs:end -->
 <!-- badges:start -->
 

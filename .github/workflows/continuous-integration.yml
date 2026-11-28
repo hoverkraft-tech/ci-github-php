@@ -54,49 +54,29 @@
 #
 # ### Reports and coverage
 #
-# Lint and test jobs retain native diagnostics in one artifact per execution.
-# They post no PR comments and need no publication permissions. Configure native
-# test reports (JUnit or TAP) and lint reports (for example Checkstyle or SARIF).
-# Missing required reports fail even when the tool command exits successfully.
-# Available reports are retained after failures.
+# Lint and test actions register their expected native reports before execution.
+# Composer scripts write into the fresh CI_REPORTS_DIR and honor CI_TEST_COVERAGE.
+# Tests default to junit.xml plus cobertura.xml. Configure test-results,
+# test-coverage and lint-results for other native paths. Missing or malformed
+# required reports fail the producer, including after a successful command.
+# The highest configured runtime collects coverage; all runtimes retain test results.
 #
-# Tests require Cobertura by default. The highest configured runtime contributes
-# coverage; every runtime retains its test results. Set `test: '{"coverage":false}'`
-# for tests that deliberately produce no Cobertura. The command still controls
-# instrumentation. Custom `test.coverage-reports` describes Cobertura file paths,
-# Linguist languages and stable component labels; it belongs beside the producer.
-# Separate components stay separate. Merge shards in the framework first.
+# Call common ci-reports once after all producer jobs, with if: always(), all
+# producers in needs and job-results: toJSON(needs). No report plan or artifact
+# inventory is forwarded. Publication defaults to annotations for lint and test
+# results, and GitHub coverage when available, with comment or summary fallback.
+# Select destinations through lint-reporters, test-results-reporters and
+# test-coverage-reporters on that one reporting workflow.
 #
-# Call the common workflow once after producer workflows. It reads their complete
-# report plans from `needs`, regardless of calling job names:
+# Producers need contents: read and actions: read. The reporting caller needs
+# actions: read, contents: read, pull-requests: write, code-quality: write,
+# id-token: write and security-events: write. Publisher jobs receive only their
+# required permissions and never run project code.
 #
-# ```yaml
-# reports:
-#   needs: [checks]
-#   if: ${{ always() }}
-#   uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@<commit-sha>
-#   permissions:
-#     contents: read
-#     pull-requests: write
-#     code-quality: write
-#     id-token: write
-#   with:
-#     job-results: ${{ toJSON(needs) }}
-#     coverage: github
-# ```
-#
-# Select `coverage: none` (default) for summaries, `github` for native GitHub
-# coverage, or `codecov`. Both publishers consume validated Cobertura. Native
-# GitHub coverage requires repository enablement and a default-branch baseline.
-# The reporting workflow owns one CI comment and the `CI reports complete` check.
-# Forks retain diagnostics without write operations. Partial reruns require
-# rerunning all producers. Producer workflows test the PR head or push revision.
-#
-# Standalone action jobs forward their `report-plan` output. Custom outer matrices
-# must forward a complete plan derived from their configuration; GitHub's last
-# successful matrix output does not describe all executions. See the common
-# [recording action](https://github.com/hoverkraft-tech/ci-github-common/tree/main/actions/quality/record-ci-reports)
-# for the advanced contract. No collector-side coverage inventory is needed.
+# Add a required CI complete job with if: always(), direct needs on every required
+# producer and reports, and common actions/check-jobs with job-results: toJSON(needs).
+# Report completion validates evidence and publication. It can succeed while
+# displaying failing tests; the separate gate rejects failed or unexpectedly skipped jobs.
 #
 # ### Generated application files and documentation
 #
@@ -187,7 +167,7 @@ on:
         default: "true"
       test:
         description: |-
-          true for defaults, a Composer script, or JSON options (command, coverage boolean, coverage-reports array, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.
+          true for defaults, a Composer script, or JSON options (command, coverage boolean, test-results paths, test-coverage paths, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.
         type: string
         default: "true"
       package:
@@ -204,19 +184,12 @@ on:
         description: Review dependency changes on pull requests.
         type: boolean
         default: true
-      report-plan:
-        description: Expected producer metadata supplied by reusable workflows. Leave empty for standalone use.
-        default: ""
-        type: string
-    outputs:
-      report-plan:
-        description: Complete expected report plan, consumed automatically by ci-reports.
-        value: ${{ jobs.configuration.outputs.report-plan }}
 permissions: {}
 jobs:
   configuration:
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     permissions:
+      actions: read
       contents: read
     outputs:
       versions: ${{ steps.config.outputs.versions }}
@@ -225,8 +198,6 @@ jobs:
       test: ${{ steps.config.outputs.test }}
       package-enabled: ${{ steps.package-config.outputs.enabled }}
       package-tests: ${{ steps.package-config.outputs.tests }}
-      report-plan: ${{ steps.report-plan.outputs.report-plan }}
-      report-selections: ${{ steps.report-plan.outputs.selections }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: inputs.checks && inputs.php-versions == ''
@@ -293,8 +264,8 @@ jobs:
               if (!config.command.trim() || config.command.startsWith('-') || /\s/.test(config.command)) throw new Error(name + '.command must name a Composer script.');
               return config;
             }
-            const lint = options('lint', process.env.LINT, {command: 'lint:ci'});
-            const test = options('test', process.env.TEST, {command: 'test:ci', coverage: true, cache: '', 'coverage-reports': []});
+            const lint = options('lint', process.env.LINT, {command: 'lint:ci', 'lint-results': '*-checkstyle.xml'});
+            const test = options('test', process.env.TEST, {command: 'test:ci', coverage: true, cache: '', 'test-results': 'junit.xml', 'test-coverage': 'cobertura.xml'});
             const cache = test?.cache;
             if (cache && (cache === '.' || cache.startsWith('/') || cache.includes('\\') || cache.split('/').includes('..') || /[\r\n*?]/.test(cache))) {
               throw new Error('test.cache must be one directory inside working-directory.');
@@ -302,23 +273,12 @@ jobs:
             core.setOutput('lint', JSON.stringify(lint));
             core.setOutput('test', JSON.stringify(test));
             core.setOutput('versions', versions);
-            core.setOutput('primary-version', versions.at(-1));
-            const directory = process.env.DIRECTORY || '.';
-            const producers = [];
-            if (process.env.CHECKS === 'true' && lint) producers.push({key:'lint',type:'lint',directory,coverage:[]});
-            if (process.env.CHECKS === 'true' && test) for (const version of versions) producers.push({key:'test-'+(version || 'project'),type:'test',directory,
-              coverage:version === versions.at(-1) && test.coverage ? (test['coverage-reports'].length ? test['coverage-reports'] : [{file:'cobertura.xml',language:'PHP'}]) : []});
-            core.setOutput('report-producers',producers);
-      - id: report-plan
-        uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@11c842902d003cc4ee2fa1d42f6d80bc6828461a # unified reports (PR #683, unreleased)
-        with:
-          operation: plan
-          producers: ${{ steps.config.outputs.report-producers }}
-          report-plan: ${{ inputs.report-plan }}
+            core.setOutput('primary-version', [...versions].sort((a,b) => a.localeCompare(b, undefined, {numeric:true})).at(-1));
   dependency-review:
     if: inputs.checks && github.event_name == 'pull_request' && inputs.dependency-review
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -331,6 +291,7 @@ jobs:
     needs: configuration
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -349,12 +310,13 @@ jobs:
         with:
           working-directory: ${{ inputs.working-directory }}
           command: ${{ fromJSON(needs.configuration.outputs.lint).command }}
-          report-plan: ${{ toJSON(fromJSON(needs.configuration.outputs.report-selections).lint) }}
+          lint-results: ${{ fromJSON(needs.configuration.outputs.lint).lint-results }}
   test:
     if: inputs.checks && needs.configuration.outputs.test != 'null'
     needs: configuration
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     permissions:
+      actions: read
       contents: read
     strategy:
       fail-fast: false
@@ -383,14 +345,15 @@ jobs:
         with:
           working-directory: ${{ inputs.working-directory }}
           command: ${{ fromJSON(needs.configuration.outputs.test).command }}
-          coverage-reports: ${{ fromJSON(needs.configuration.outputs.test).coverage-reports[0] && toJSON(fromJSON(needs.configuration.outputs.test).coverage-reports) || '' }}
+          test-results: ${{ fromJSON(needs.configuration.outputs.test).test-results }}
+          test-coverage: ${{ fromJSON(needs.configuration.outputs.test).test-coverage }}
           coverage: ${{ matrix.php-version == needs.configuration.outputs.primary-version && fromJSON(needs.configuration.outputs.test).coverage && 'true' || 'false' }}
-          report-plan: ${{ toJSON(fromJSON(needs.configuration.outputs.report-selections)[format('test-{0}', matrix.php-version || 'project')]) }}
   package:
     if: inputs.checks && needs.configuration.outputs.package-enabled == 'true'
     needs: configuration
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

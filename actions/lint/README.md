@@ -1,19 +1,19 @@
 <!-- header:start -->
 
-# ![Icon](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJmZWF0aGVyIGZlYXRoZXItcGFja2FnZSIgY29sb3I9ImJsdWUiPjxsaW5lIHgxPSIxNi41IiB5MT0iOS40IiB4Mj0iNy41IiB5Mj0iNC4yMSI+PC9saW5lPjxwYXRoIGQ9Ik0yMSAxNlY4YTIgMiAwIDAgMC0xLTEuNzNsLTctNGEyIDIgMCAwIDAtMiAwbC03IDRBMiAyIDAgMCAwIDMgOHY4YTIgMiAwIDAgMCAxIDEuNzNsNyA0YTIgMiAwIDAgMCAyIDBsNy00QTIgMiAwIDAgMCAyMSAxNnoiPjwvcGF0aD48cG9seWxpbmUgcG9pbnRzPSIzLjI3IDYuOTYgMTIgMTIuMDEgMjAuNzMgNi45NiI+PC9wb2x5bGluZT48bGluZSB4MT0iMTIiIHkxPSIyMi4wOCIgeDI9IjEyIiB5Mj0iMTIiPjwvbGluZT48L3N2Zz4=) GitHub Action: Lint PHP
+# ![Icon](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJmZWF0aGVyIGZlYXRoZXItY2hlY2stc3F1YXJlIiBjb2xvcj0iYmx1ZSI+PHBvbHlsaW5lIHBvaW50cz0iOSAxMSAxMiAxNCAyMiA0Ij48L3BvbHlsaW5lPjxwYXRoIGQ9Ik0yMSAxMnY3YTIgMiAwIDAgMS0yIDJINWEyIDIgMCAwIDEtMi0yVjVhMiAyIDAgMCAxIDItMmgxMSI+PC9wYXRoPjwvc3ZnPg==) GitHub Action: Lint PHP
 
 <!-- header:end -->
 <!-- overview:start -->
 
 ## Overview
 
-Run project lint commands and retain native reports for consolidated CI feedback.
-The common ci-reports workflow owns comments and external coverage publication.
-Forward report-plan from standalone jobs; reusable workflows do this automatically.
-Required reports remain required after command failures. This action keeps local
-diagnostics and never grants publication permissions to project code.
+Run PHP lint checks, fail on native errors and retain evidence for consolidated reporting.
 
-Generate supported lint reports such as SARIF, ESLint JSON or Checkstyle XML.
+Run the project's Composer script and retain validated native reports.
+The script writes fresh reports under CI_REPORTS_DIR. Test scripts honor
+CI_TEST_COVERAGE when selecting instrumentation. Run setup-php first.
+Requires actions: read and contents: read. Call ci-reports once after all jobs;
+the separate CI complete gate decides whether the whole pipeline succeeded.
 
 <!-- overview:end -->
 <!-- usage:start -->
@@ -21,30 +21,19 @@ Generate supported lint reports such as SARIF, ESLint JSON or Checkstyle XML.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/lint@f8d7617370279021ecf35ff6fe4e3a72598bc34b # feat/native-github-coverage
+- uses: hoverkraft-tech/ci-github-php/actions/lint@c39ce9ed624003554e3fb2f75bd5f3fdf12ec4e6 # feat/native-github-coverage
   with:
-    # Composer project directory. Run setup-php first to install its dependencies.
+    # Composer project directory, with its dependencies installed.
     # Default: `.`
     working-directory: .
 
-    # Composer script to execute, normally `lint:ci` in composer.json.
-    # Define the tools and their configuration in that script. Examples:
-    #
-    # - PHPStan: `phpstan analyse --error-format=checkstyle > phpstan-checkstyle.xml`
-    # - Psalm: `psalm --output-format=checkstyle > psalm-checkstyle.xml`
-    # - PHP_CodeSniffer: `phpcs --report=checkstyle --report-file=phpcs-checkstyle.xml`
-    # - PHP CS Fixer: `php-cs-fixer check --format=checkstyle > php-cs-fixer-checkstyle.xml`
-    #
-    # Redirecting output preserves the tool's exit status. The action discovers
-    # Checkstyle reports for annotations and summaries. Use paths relative to the project;
-    # for separate tooling installations, prefix binaries with `tools/vendor/bin/`.
-    # See the [CI guide](../../.github/workflows/continuous-integration.md).
-    #
+    # Composer script to execute unchanged. Write native reports under CI_REPORTS_DIR.
     # Default: `lint:ci`
     command: lint:ci
 
-    # Expected producer metadata supplied by reusable workflows. Leave empty for standalone use.
-    report-plan: ""
+    # Required native report paths relative to CI_REPORTS_DIR, one per line.
+    # Default: `*-checkstyle.xml`
+    lint-results: "*-checkstyle.xml"
 ```
 
 <!-- usage:end -->
@@ -52,22 +41,11 @@ Generate supported lint reports such as SARIF, ESLint JSON or Checkstyle XML.
 
 ## Inputs
 
-| **Input**               | **Description**                                                                            | **Required** | **Default** |
-| ----------------------- | ------------------------------------------------------------------------------------------ | ------------ | ----------- |
-| **`working-directory`** | Composer project directory. Run setup-php first to install its dependencies.               | **false**    | `.`         |
-| **`command`**           | Composer script to execute, normally `lint:ci` in composer.json.                           | **false**    | `lint:ci`   |
-|                         | Define the tools and their configuration in that script. Examples:                         |              |             |
-|                         |                                                                                            |              |             |
-|                         | - PHPStan: `phpstan analyse --error-format=checkstyle > phpstan-checkstyle.xml`            |              |             |
-|                         | - Psalm: `psalm --output-format=checkstyle > psalm-checkstyle.xml`                         |              |             |
-|                         | - PHP_CodeSniffer: `phpcs --report=checkstyle --report-file=phpcs-checkstyle.xml`          |              |             |
-|                         | - PHP CS Fixer: `php-cs-fixer check --format=checkstyle > php-cs-fixer-checkstyle.xml`     |              |             |
-|                         |                                                                                            |              |             |
-|                         | Redirecting output preserves the tool's exit status. The action discovers                  |              |             |
-|                         | Checkstyle reports for annotations and summaries. Use paths relative to the project;       |              |             |
-|                         | for separate tooling installations, prefix binaries with `tools/vendor/bin/`.              |              |             |
-|                         | See the [CI guide](../../.github/workflows/continuous-integration.md).                     |              |             |
-| **`report-plan`**       | Expected producer metadata supplied by reusable workflows. Leave empty for standalone use. | **false**    | -           |
+| **Input**               | **Description**                                                                  | **Required** | **Default**         |
+| ----------------------- | -------------------------------------------------------------------------------- | ------------ | ------------------- |
+| **`working-directory`** | Composer project directory, with its dependencies installed.                     | **false**    | `.`                 |
+| **`command`**           | Composer script to execute unchanged. Write native reports under CI_REPORTS_DIR. | **false**    | `lint:ci`           |
+| **`lint-results`**      | Required native report paths relative to CI_REPORTS_DIR, one per line.           | **false**    | `\*-checkstyle.xml` |
 
 <!-- inputs:end -->
 <!-- secrets:start -->
@@ -76,10 +54,9 @@ Generate supported lint reports such as SARIF, ESLint JSON or Checkstyle XML.
 
 ## Outputs
 
-| **Output**               | **Description**                                                       |
-| ------------------------ | --------------------------------------------------------------------- |
-| **`report-artifact-id`** | Native report bundle, including available diagnostics after failures. |
-| **`report-plan`**        | Expected report metadata. Forward from standalone jobs.               |
+| **Output**               | **Description**                                                    |
+| ------------------------ | ------------------------------------------------------------------ |
+| **`report-artifact-id`** | Native result artifact ID, automatically discovered by ci-reports. |
 
 <!-- outputs:end -->
 <!-- badges:start -->

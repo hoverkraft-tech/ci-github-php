@@ -17,7 +17,7 @@
   },
   "scripts": {
     "test": "phpunit --bootstrap vendor/autoload.php src/PhpVersionsTest.php",
-    "test:ci": "@test --log-junit=junit.xml --coverage-cobertura=cobertura.xml --coverage-filter=src"
+    "test:ci": "if [ \"$CI_TEST_COVERAGE\" = true ]; then phpunit --bootstrap vendor/autoload.php src/PhpVersionsTest.php --coverage-filter=src --log-junit=\"$CI_REPORTS_DIR/junit.xml\" --coverage-cobertura=\"$CI_REPORTS_DIR/cobertura.xml\"; else phpunit --bootstrap vendor/autoload.php src/PhpVersionsTest.php --log-junit=\"$CI_REPORTS_DIR/junit.xml\" --no-coverage; fi"
   },
   "config": {
     "sort-packages": true,
