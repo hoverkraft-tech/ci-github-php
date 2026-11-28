@@ -74,7 +74,7 @@ jobs:
     if: needs.lint.outputs.report-artifact-id != ''
     uses: $/.github/workflows/__assert-report-artifact.yml
     permissions:
-      actions: write
+      actions: read
     with:
       artifact-id: ${{ needs.lint.outputs.report-artifact-id }}
       expected-reports: ${{ needs.lint.outputs.expected-reports }}
