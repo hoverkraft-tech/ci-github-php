@@ -23,7 +23,7 @@ jobs:
     steps:
       # Read artifacts after the producer finishes, as downstream consumers do.
       - name: Assert - Download the native report artifact
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@24f2afc2ecc7a7a70021600055217d25fc102f88 # PR #683 (unreleased)
         with:
           artifact-ids: ${{ inputs.artifact-id }}
           path: downloaded-reports
@@ -52,6 +52,6 @@ jobs:
             }
       - name: Cleanup - Remove verified negative fixture evidence
         if: inputs.discard-fixture
-        uses: hoverkraft-tech/ci-github-common/.github/actions/discard-report-fixtures@8bcd5c4a445628d0c5d21666bef3db2d494efd03 # PR #683 (unreleased)
+        uses: hoverkraft-tech/ci-github-common/.github/actions/discard-report-fixtures@24f2afc2ecc7a7a70021600055217d25fc102f88 # PR #683 (unreleased)
         with:
           artifact-ids: ${{ inputs.artifact-id }}
