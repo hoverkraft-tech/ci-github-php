@@ -59,7 +59,7 @@ runs:
           const runtime = await exec.getExecOutput('php', ['-r', 'echo PHP_VERSION;'], {silent:true});
           core.setOutput('definition', {name:'PHP tests',project:process.env.PROJECT,variant:{runtime:runtime.stdout.trim()},reports});
     - id: prepare
-      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@0dbf8c312048a8d354e1b0bab3e90627114c6faa # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@2d27a658505a68fba050c44cb6a6d4d08a45e8f2 # PR #683 (unreleased)
       with:
         operation: prepare
         definition: ${{ steps.definition.outputs.definition }}
@@ -77,7 +77,7 @@ runs:
     - name: Validate and retain native reports
       id: reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@0dbf8c312048a8d354e1b0bab3e90627114c6faa # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@2d27a658505a68fba050c44cb6a6d4d08a45e8f2 # PR #683 (unreleased)
       with:
         operation: finalize
         recording: ${{ steps.prepare.outputs.recording }}
