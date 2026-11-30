@@ -21,7 +21,7 @@ failed commands finish. They verify filenames, native checksums, validation erro
 and exclusion of private project files. Verified negative fixture evidence is
 removed before consolidated reporting; this cleanup is confined to the test harness.
 
-The actions use common `record-ci-reports`; they neither publish comments nor
+The actions use common `prepare-ci-reports`; they neither publish comments nor
 forward report plans. One outer `ci-reports` publishes evidence and a separate
 `CI complete` job gates every required dependency. Package integration tests create
 independent Git repositories and exercise distribution omissions, consumer commands,
