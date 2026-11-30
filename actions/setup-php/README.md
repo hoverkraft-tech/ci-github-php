@@ -21,7 +21,7 @@ Set up PHP and Composer, cache downloads and install project dependencies with o
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/setup-php@066aee0d473f892c897c35511393ebc54394a4f1 # 2.0.2
+- uses: hoverkraft-tech/ci-github-php/actions/setup-php@9fc3d4e8925f8c6d87f1d46bd6b695ef75cb0f0a # 2.0.4
   with:
     # Project directory relative to the checkout.
     # Default: `.`
