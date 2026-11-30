@@ -4,7 +4,8 @@
 # Requires actions: read and contents: read. Call ci-reports once after all jobs;
 # the separate CI complete gate decides whether the whole pipeline succeeded.
 name: Lint PHP
-description: Run PHP lint checks, fail on native errors and retain evidence for consolidated reporting.
+description: Run PHP lint checks, fail on native errors and retain evidence for
+  consolidated reporting.
 author: hoverkraft
 branding:
   icon: check-square
@@ -14,7 +15,9 @@ inputs:
     description: Composer project directory, with its dependencies installed.
     default: .
   command:
-    description: Composer script to execute unchanged. Write native reports under CI_REPORTS_DIR.
+    description:
+      Composer script to execute unchanged. Write native reports under
+      CI_REPORTS_DIR.
     default: lint:ci
   lint-results:
     description: Required native report paths relative to CI_REPORTS_DIR, one per line.
@@ -49,10 +52,15 @@ runs:
           const runtime = await exec.getExecOutput('php', ['-r', 'echo PHP_VERSION;'], {silent:true});
           core.setOutput('definition', {name:'PHP lint checks',project:process.env.PROJECT,variant:{runtime:runtime.stdout.trim()},reports});
     - id: prepare
-      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@2d27a658505a68fba050c44cb6a6d4d08a45e8f2 # PR #683 (unreleased)
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       with:
-        operation: prepare
-        definition: ${{ steps.definition.outputs.definition }}
+        script: |
+          const fs = require('node:fs');
+          const path = require('node:path');
+          core.setOutput('report-directory', fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'ci-reports-')));
+          core.setOutput('definition', process.env.REPORT_DEFINITION);
+      env:
+        REPORT_DEFINITION: ${{ steps.definition.outputs.definition }}
     - id: run
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
@@ -63,11 +71,11 @@ runs:
       with:
         script: |
           await exec.exec('composer', ['--no-interaction', 'run-script', '--timeout=0', process.env.COMMAND.trim()], {cwd:process.env.WORKING_DIRECTORY});
-    - name: Validate and retain native reports
+    - name: Prepare and retain reports
       id: reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@2d27a658505a68fba050c44cb6a6d4d08a45e8f2 # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@2654703ceb0e0e04f240e8582f4b810bd1738f8d # PR #683 (unreleased)
       with:
-        operation: finalize
-        recording: ${{ steps.prepare.outputs.recording }}
+        definition: ${{ steps.prepare.outputs.definition }}
+        directory: ${{ steps.prepare.outputs.report-directory }}
         outcome: ${{ steps.run.outcome }}
