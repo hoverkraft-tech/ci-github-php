@@ -150,7 +150,7 @@ on:
 permissions: {}
 jobs:
   release:
-    uses: hoverkraft-tech/ci-github-php/.github/workflows/release.yml@63aed766521b3b3bff31c4d36f59b2916e90a361 # 2.0.3
+    uses: hoverkraft-tech/ci-github-php/.github/workflows/release.yml@9fc3d4e8925f8c6d87f1d46bd6b695ef75cb0f0a # 2.0.4
     permissions:
       contents: write
       pull-requests: read
