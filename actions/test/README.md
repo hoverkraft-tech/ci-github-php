@@ -21,7 +21,7 @@ the separate CI complete gate decides whether the whole pipeline succeeded.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/test@e2a32934f02f252cac2cd969f4ca1389c2ad1c1e # feat/native-github-coverage
+- uses: hoverkraft-tech/ci-github-php/actions/test@8d512be0827165a4004d50137d185d6fb50404a8 # feat/native-github-coverage
   with:
     # Composer project directory, with its dependencies installed.
     # Default: `.`
