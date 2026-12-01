@@ -52,31 +52,18 @@
 # lint or test actions. `install-dependencies: false` prepares the runtime
 # without installing the project, for example before isolated package checks.
 #
-# ### Reports and coverage
+# ### Report artifacts
 #
-# Lint and test actions register their expected native reports before execution.
 # Composer scripts write into the fresh CI_REPORTS_DIR and honor CI_TEST_COVERAGE.
 # Tests default to junit.xml plus cobertura.xml. Configure test-results,
-# test-coverage and lint-results for other native paths. Missing or malformed
-# required reports fail the producer, including after a successful command.
+# test-coverage and lint-results for other native paths. The lint and test actions
+# validate these outputs and upload report artifacts, including after command failure.
+# Missing or malformed required reports fail the action.
 # The highest configured runtime collects coverage; all runtimes retain test results.
+# Producer calls require contents: read and actions: read.
 #
-# Call common ci-reports once after all producer jobs, with if: always(), all
-# producers in needs and job-results: toJSON(needs). No report plan or artifact
-# inventory is forwarded. Publication defaults to annotations for lint and test
-# results, and GitHub coverage when available, with comment or summary fallback.
-# Select destinations through lint-reporters, test-results-reporters and
-# test-coverage-reporters on that one reporting workflow.
-#
-# Producers need contents: read and actions: read. The reporting caller needs
-# actions: read, contents: read, pull-requests: write, code-quality: write,
-# id-token: write and security-events: write. Publisher jobs receive only their
-# required permissions and never run project code.
-#
-# Add a required CI complete job with if: always(), direct needs on every required
-# producer and reports, and common check-jobs.yml with job-results: toJSON(needs).
-# Report completion validates evidence and publication. It can succeed while
-# displaying failing tests; the separate gate rejects failed or unexpectedly skipped jobs.
+# The caller publishes those artifacts once with `publish-ci-reports.yml`.
+# See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/44d42ca06b9f722d8ab79af4f588f30ad1e16bc5/docs/usage/ci-reports.md#consumer-workflow).
 #
 # ### Generated application files and documentation
 #
