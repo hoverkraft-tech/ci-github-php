@@ -2,6 +2,12 @@
 
 # GitHub Reusable Workflow: Continuous integration
 
+<div align="center">
+  <img src="https://opengraph.githubassets.com/05ea9a9fdb45886f2706abb0ce737c6560eaedd105114eab302008c6b5d4a269/hoverkraft-tech/ci-github-php" width="60px" align="center" alt="Continuous integration" />
+</div>
+
+---
+
 <!-- header:end -->
 <!-- overview:start -->
 
@@ -83,7 +89,7 @@ id-token: write and security-events: write. Publisher jobs receive only their
 required permissions and never run project code.
 
 Add a required CI complete job with if: always(), direct needs on every required
-producer and reports, and common actions/check-jobs with job-results: toJSON(needs).
+producer and reports, and common check-jobs.yml with job-results: toJSON(needs).
 Report completion validates evidence and publication. It can succeed while
 displaying failing tests; the separate gate rejects failed or unexpectedly skipped jobs.
 
@@ -153,7 +159,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-php/.github/workflows/continuous-integration.yml@fc8b9101a279aeb2c890f4eac2162cd56ea4e17c # feat/native-github-coverage
+    uses: hoverkraft-tech/ci-github-php/.github/workflows/continuous-integration.yml@9fc3d4e8925f8c6d87f1d46bd6b695ef75cb0f0a # 2.0.4
     permissions:
       actions: read
       contents: read
