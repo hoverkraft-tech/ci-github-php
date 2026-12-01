@@ -74,7 +74,7 @@
 # required permissions and never run project code.
 #
 # Add a required CI complete job with if: always(), direct needs on every required
-# producer and reports, and common actions/check-jobs with job-results: toJSON(needs).
+# producer and reports, and common check-jobs.yml with job-results: toJSON(needs).
 # Report completion validates evidence and publication. It can succeed while
 # displaying failing tests; the separate gate rejects failed or unexpectedly skipped jobs.
 #
