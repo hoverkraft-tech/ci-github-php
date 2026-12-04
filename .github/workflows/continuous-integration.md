@@ -70,15 +70,15 @@ without installing the project, for example before isolated package checks.
 ### Report artifacts
 
 Composer scripts write into the fresh CI_REPORTS_DIR and honor CI_TEST_COVERAGE.
-Tests default to junit.xml plus cobertura.xml. Configure test-results,
-test-coverage and lint-results for other native paths. The lint and test actions
+Supported native reports are discovered under CI_REPORTS_DIR automatically.
+Callers configure commands, not report paths. The lint and test actions
 validate these outputs and upload report artifacts, including after command failure.
 Missing or malformed required reports fail the action.
 The highest configured runtime collects coverage; all runtimes retain test results.
 Producer calls require contents: read and actions: read.
 
 The caller publishes those artifacts once with `publish-ci-reports.yml`.
-See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/44d42ca06b9f722d8ab79af4f588f30ad1e16bc5/docs/usage/ci-reports.md#consumer-workflow).
+See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/5.0.0/.github/workflows/publish-ci-reports.md#consumer-workflow).
 
 ### Generated application files and documentation
 
@@ -185,7 +185,7 @@ jobs:
       # Default: `true`
       lint: "true"
 
-      # true for defaults, a Composer script, or JSON options (command, coverage boolean, test-results paths, test-coverage paths, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.
+      # true for defaults, a Composer script, or JSON options (command, coverage boolean, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.
       # Default: `true`
       test: "true"
 
@@ -222,7 +222,7 @@ jobs:
 | **`ignore-scripts`**       | Disable Composer installation scripts. Explicit project commands still run.                                                                                                                                                                  | **false**    | **boolean** | `true`                                           |
 | **`ignore-plugins`**       | Disable Composer plugins during installation. When false, Composer allow-plugins configuration still applies.                                                                                                                                | **false**    | **boolean** | `true`                                           |
 | **`lint`**                 | Composer lint script name or a JSON object with `command` (default `lint:ci`). Pass "false", "null" or an empty string to disable.                                                                                                           | **false**    | **string**  | `true`                                           |
-| **`test`**                 | true for defaults, a Composer script, or JSON options (command, coverage boolean, test-results paths, test-coverage paths, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.                       | **false**    | **string**  | `true`                                           |
+| **`test`**                 | true for defaults, a Composer script, or JSON options (command, coverage boolean, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.                                                                | **false**    | **string**  | `true`                                           |
 | **`package`**              | Validate a public Composer source distribution from the Git repository root.                                                                                                                                                                 | **false**    | **string**  | `false`                                          |
 |                            | Pass "false" (the default) to disable, "true" for archive and autoload checks,                                                                                                                                                               |              |             |                                                  |
 |                            | or a JSON object with `tests` for additional commands in an isolated Composer consumer.                                                                                                                                                      |              |             |                                                  |

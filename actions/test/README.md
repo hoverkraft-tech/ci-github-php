@@ -15,10 +15,10 @@
 
 Run PHP tests, fail on native errors and retain evidence for consolidated reporting.
 
-Run the project's Composer script and retain validated native reports.
+Run the project's Composer script and discover its supported native reports.
 The script writes fresh reports under CI_REPORTS_DIR. Test scripts honor
 CI_TEST_COVERAGE when selecting instrumentation. Run setup-php first.
-Requires actions: read and contents: read. Call ci-reports once after all jobs;
+Requires actions: read and contents: read. Call publish-ci-reports once after all jobs;
 the separate CI complete gate decides whether the whole pipeline succeeded.
 
 <!-- overview:end -->
@@ -37,17 +37,9 @@ the separate CI complete gate decides whether the whole pipeline succeeded.
     # Default: `test:ci`
     command: test:ci
 
-    # Required native report paths relative to CI_REPORTS_DIR, one per line.
-    # Default: `junit.xml`
-    test-results: junit.xml
-
     # Require test coverage. The project command must honor CI_TEST_COVERAGE when selecting instrumentation.
     # Default: `true`
     coverage: "true"
-
-    # Required native coverage paths relative to CI_REPORTS_DIR when coverage is enabled, one per line.
-    # Default: `cobertura.xml`
-    test-coverage: cobertura.xml
 ```
 
 <!-- usage:end -->
@@ -55,13 +47,11 @@ the separate CI complete gate decides whether the whole pipeline succeeded.
 
 ## Inputs
 
-| **Input**               | **Description**                                                                                        | **Required** | **Default**     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ------------ | --------------- |
-| **`working-directory`** | Composer project directory, with its dependencies installed.                                           | **false**    | `.`             |
-| **`command`**           | Composer script to execute unchanged. Write native reports under CI_REPORTS_DIR.                       | **false**    | `test:ci`       |
-| **`test-results`**      | Required native report paths relative to CI_REPORTS_DIR, one per line.                                 | **false**    | `junit.xml`     |
-| **`coverage`**          | Require test coverage. The project command must honor CI_TEST_COVERAGE when selecting instrumentation. | **false**    | `true`          |
-| **`test-coverage`**     | Required native coverage paths relative to CI_REPORTS_DIR when coverage is enabled, one per line.      | **false**    | `cobertura.xml` |
+| **Input**               | **Description**                                                                                        | **Required** | **Default** |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | ------------ | ----------- |
+| **`working-directory`** | Composer project directory, with its dependencies installed.                                           | **false**    | `.`         |
+| **`command`**           | Composer script to execute unchanged. Write native reports under CI_REPORTS_DIR.                       | **false**    | `test:ci`   |
+| **`coverage`**          | Require test coverage. The project command must honor CI_TEST_COVERAGE when selecting instrumentation. | **false**    | `true`      |
 
 <!-- inputs:end -->
 <!-- secrets:start -->
@@ -70,9 +60,9 @@ the separate CI complete gate decides whether the whole pipeline succeeded.
 
 ## Outputs
 
-| **Output**               | **Description**                                                    |
-| ------------------------ | ------------------------------------------------------------------ |
-| **`report-artifact-id`** | Native result artifact ID, automatically discovered by ci-reports. |
+| **Output**               | **Description**                                                            |
+| ------------------------ | -------------------------------------------------------------------------- |
+| **`report-artifact-id`** | Native result artifact ID, automatically discovered by publish-ci-reports. |
 
 <!-- outputs:end -->
 <!-- badges:start -->

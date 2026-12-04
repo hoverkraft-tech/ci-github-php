@@ -55,15 +55,15 @@
 # ### Report artifacts
 #
 # Composer scripts write into the fresh CI_REPORTS_DIR and honor CI_TEST_COVERAGE.
-# Tests default to junit.xml plus cobertura.xml. Configure test-results,
-# test-coverage and lint-results for other native paths. The lint and test actions
+# Supported native reports are discovered under CI_REPORTS_DIR automatically.
+# Callers configure commands, not report paths. The lint and test actions
 # validate these outputs and upload report artifacts, including after command failure.
 # Missing or malformed required reports fail the action.
 # The highest configured runtime collects coverage; all runtimes retain test results.
 # Producer calls require contents: read and actions: read.
 #
 # The caller publishes those artifacts once with `publish-ci-reports.yml`.
-# See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/44d42ca06b9f722d8ab79af4f588f30ad1e16bc5/docs/usage/ci-reports.md#consumer-workflow).
+# See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/5.0.0/.github/workflows/publish-ci-reports.md#consumer-workflow).
 #
 # ### Generated application files and documentation
 #
@@ -154,7 +154,7 @@ on:
         default: "true"
       test:
         description: |-
-          true for defaults, a Composer script, or JSON options (command, coverage boolean, test-results paths, test-coverage paths, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.
+          true for defaults, a Composer script, or JSON options (command, coverage boolean, cache). false, null or empty disables tests. Only the primary runtime contributes coverage.
         type: string
         default: "true"
       package:
@@ -251,8 +251,8 @@ jobs:
               if (!config.command.trim() || config.command.startsWith('-') || /\s/.test(config.command)) throw new Error(name + '.command must name a Composer script.');
               return config;
             }
-            const lint = options('lint', process.env.LINT, {command: 'lint:ci', 'lint-results': '*-checkstyle.xml'});
-            const test = options('test', process.env.TEST, {command: 'test:ci', coverage: true, cache: '', 'test-results': 'junit.xml', 'test-coverage': 'cobertura.xml'});
+            const lint = options('lint', process.env.LINT, {command: 'lint:ci'});
+            const test = options('test', process.env.TEST, {command: 'test:ci', coverage: true, cache: ''});
             const cache = test?.cache;
             if (cache && (cache === '.' || cache.startsWith('/') || cache.includes('\\') || cache.split('/').includes('..') || /[\r\n*?]/.test(cache))) {
               throw new Error('test.cache must be one directory inside working-directory.');
@@ -297,7 +297,6 @@ jobs:
         with:
           working-directory: ${{ inputs.working-directory }}
           command: ${{ fromJSON(needs.configuration.outputs.lint).command }}
-          lint-results: ${{ fromJSON(needs.configuration.outputs.lint).lint-results }}
   test:
     if: inputs.checks && needs.configuration.outputs.test != 'null'
     needs: configuration
@@ -332,8 +331,6 @@ jobs:
         with:
           working-directory: ${{ inputs.working-directory }}
           command: ${{ fromJSON(needs.configuration.outputs.test).command }}
-          test-results: ${{ fromJSON(needs.configuration.outputs.test).test-results }}
-          test-coverage: ${{ fromJSON(needs.configuration.outputs.test).test-coverage }}
           coverage: ${{ matrix.php-version == needs.configuration.outputs.primary-version && fromJSON(needs.configuration.outputs.test).coverage && 'true' || 'false' }}
   package:
     if: inputs.checks && needs.configuration.outputs.package-enabled == 'true'

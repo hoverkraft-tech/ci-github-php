@@ -15,10 +15,10 @@
 
 Run PHP lint checks, fail on native errors and retain evidence for consolidated reporting.
 
-Run the project's Composer script and retain validated native reports.
+Run the project's Composer script and discover its supported native reports.
 The script writes fresh reports under CI_REPORTS_DIR. Test scripts honor
 CI_TEST_COVERAGE when selecting instrumentation. Run setup-php first.
-Requires actions: read and contents: read. Call ci-reports once after all jobs;
+Requires actions: read and contents: read. Call publish-ci-reports once after all jobs;
 the separate CI complete gate decides whether the whole pipeline succeeded.
 
 <!-- overview:end -->
@@ -36,10 +36,6 @@ the separate CI complete gate decides whether the whole pipeline succeeded.
     # Composer script to execute unchanged. Write native reports under CI_REPORTS_DIR.
     # Default: `lint:ci`
     command: lint:ci
-
-    # Required native report paths relative to CI_REPORTS_DIR, one per line.
-    # Default: `*-checkstyle.xml`
-    lint-results: "*-checkstyle.xml"
 ```
 
 <!-- usage:end -->
@@ -47,11 +43,10 @@ the separate CI complete gate decides whether the whole pipeline succeeded.
 
 ## Inputs
 
-| **Input**               | **Description**                                                                  | **Required** | **Default**         |
-| ----------------------- | -------------------------------------------------------------------------------- | ------------ | ------------------- |
-| **`working-directory`** | Composer project directory, with its dependencies installed.                     | **false**    | `.`                 |
-| **`command`**           | Composer script to execute unchanged. Write native reports under CI_REPORTS_DIR. | **false**    | `lint:ci`           |
-| **`lint-results`**      | Required native report paths relative to CI_REPORTS_DIR, one per line.           | **false**    | `\*-checkstyle.xml` |
+| **Input**               | **Description**                                                                  | **Required** | **Default** |
+| ----------------------- | -------------------------------------------------------------------------------- | ------------ | ----------- |
+| **`working-directory`** | Composer project directory, with its dependencies installed.                     | **false**    | `.`         |
+| **`command`**           | Composer script to execute unchanged. Write native reports under CI_REPORTS_DIR. | **false**    | `lint:ci`   |
 
 <!-- inputs:end -->
 <!-- secrets:start -->
@@ -60,9 +55,9 @@ the separate CI complete gate decides whether the whole pipeline succeeded.
 
 ## Outputs
 
-| **Output**               | **Description**                                                    |
-| ------------------------ | ------------------------------------------------------------------ |
-| **`report-artifact-id`** | Native result artifact ID, automatically discovered by ci-reports. |
+| **Output**               | **Description**                                                            |
+| ------------------------ | -------------------------------------------------------------------------- |
+| **`report-artifact-id`** | Native result artifact ID, automatically discovered by publish-ci-reports. |
 
 <!-- outputs:end -->
 <!-- badges:start -->
