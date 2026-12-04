@@ -3,8 +3,8 @@ on:
   workflow_call: null
 permissions: {}
 jobs:
-  package-configuration:
-    name: Assert - Package configuration
+  configuration:
+    name: Assert - Workflow configuration
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -14,7 +14,8 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      - name: Assert - Package configuration
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const assert = require('node:assert/strict');
@@ -55,19 +56,8 @@ jobs:
               await assert.rejects(() => parse(JSON.stringify({ tests })), /must be.*string/);
             }
             core.info('Package configuration checks passed.');
-
-  configuration:
-    name: Assert - Lint and test configuration
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      - name: Assert - Lint and test configuration
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const assert = require('node:assert/strict');
@@ -86,16 +76,16 @@ jobs:
               return {...outputs, lint: JSON.parse(outputs.lint), test: JSON.parse(outputs.test)};
             }
             const defaults = await parse();
-            assert.deepEqual(defaults.lint, {command: 'lint:ci', 'lint-results': '*-checkstyle.xml'});
+            assert.deepEqual(defaults.lint, {command: 'lint:ci'});
             assert.equal((await parse({LINT: '{"command":"lint:custom"}'})).lint.command, 'lint:custom');
-            assert.deepEqual(defaults.test, {command: 'test:ci', coverage: true, cache: '', 'test-results': 'junit.xml', 'test-coverage': 'cobertura.xml'});
+            assert.deepEqual(defaults.test, {command: 'test:ci', coverage: true, cache: ''});
             for (const value of ['', 'false', 'null']) {
               const config = await parse({LINT: value, TEST: value});
               assert.equal(config.lint, null);
               assert.equal(config.test, null);
             }
             const configured = await parse({TEST: '{"command":"test:custom","coverage":false,"cache":".cache"}', VERSIONS: '["8.2", "8.5"]'});
-            assert.deepEqual(configured.test, {command: 'test:custom', coverage: false, cache: '.cache', 'test-results': 'junit.xml', 'test-coverage': 'cobertura.xml'});
+            assert.deepEqual(configured.test, {command: 'test:custom', coverage: false, cache: '.cache'});
             assert.equal(configured['primary-version'], '8.5');
             assert.equal((await parse({TEST: 'test:custom'})).test.command, 'test:custom');
             for (const name of ['LINT', 'TEST']) {
@@ -108,12 +98,6 @@ jobs:
             }
             for (const versions of ['[]', '["8.2","8.2"]', '[8.2]', '["latest"]']) {
               await assert.rejects(() => parse({VERSIONS: versions}));
-            }
-            const native = {coverage: true, 'test-coverage': 'custom.xml'};
-            const nativeConfig = await parse({TEST: JSON.stringify(native)});
-            for (const [key, value] of Object.entries(native)) assert.deepEqual(nativeConfig.test[key], value);
-            for (const invalid of [{'test-coverage': {}}, {'report-plan': 'obsolete'}]) {
-              await assert.rejects(() => parse({TEST: JSON.stringify(invalid)}));
             }
             core.info('Lint/test configuration checks passed.');
 

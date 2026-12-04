@@ -1,7 +1,7 @@
-# Run the project's Composer script and retain validated native reports.
+# Run the project's Composer script and discover its supported native reports.
 # The script writes fresh reports under CI_REPORTS_DIR. Test scripts honor
 # CI_TEST_COVERAGE when selecting instrumentation. Run setup-php first.
-# Requires actions: read and contents: read. Call ci-reports once after all jobs;
+# Requires actions: read and contents: read. Call publish-ci-reports once after all jobs;
 # the separate CI complete gate decides whether the whole pipeline succeeded.
 name: Test PHP
 description: Run PHP tests, fail on native errors and retain evidence for
@@ -19,26 +19,19 @@ inputs:
       Composer script to execute unchanged. Write native reports under
       CI_REPORTS_DIR.
     default: test:ci
-  test-results:
-    description: Required native report paths relative to CI_REPORTS_DIR, one per line.
-    default: junit.xml
   coverage:
     description: Require test coverage. The project command must honor
       CI_TEST_COVERAGE when selecting instrumentation.
     default: "true"
-  test-coverage:
-    description: Required native coverage paths relative to CI_REPORTS_DIR when
-      coverage is enabled, one per line.
-    default: cobertura.xml
 outputs:
   report-artifact-id:
-    description: Native result artifact ID, automatically discovered by ci-reports.
+    description: Native result artifact ID, automatically discovered by publish-ci-reports.
     value: ${{ steps.reports.outputs.artifact-id }}
 runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@f165c0ca3e88604611481e1408ace1e0e3a5ee47 # 4.3.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: definition
@@ -46,21 +39,14 @@ runs:
       env:
         PROJECT: ${{ steps.directory.outputs.workspace-relative-path || '.' }}
         COMMAND: ${{ inputs.command }}
-        RESULTS: ${{ inputs.test-results }}
         COVERAGE: ${{ inputs.coverage }}
-        COVERAGE_PATHS: ${{ inputs.test-coverage }}
       with:
         script: |
           const command = process.env.COMMAND.trim();
           if (!command || command.startsWith('-') || /\s/.test(command)) throw new Error('command must name a Composer script.');
-          const paths = value => {
-            const result = value.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
-            if (!result.length) throw new Error('Required report paths must not be empty.');
-            return result;
-          };
-          const reports = paths(process.env.RESULTS).map(pattern => ({kind:'test',pattern}));
+          const reports = [{kind: 'test'}];
           if (!['true','false'].includes(process.env.COVERAGE)) throw new Error('coverage must be true or false.');
-          if (process.env.COVERAGE === 'true') reports.push(...paths(process.env.COVERAGE_PATHS).map(pattern => ({kind:'coverage',pattern,language:'PHP'})));
+          if (process.env.COVERAGE === 'true') reports.push({kind: 'coverage', language: 'PHP'});
           const runtime = await exec.getExecOutput('php', ['-r', 'echo PHP_VERSION;'], {silent:true});
           core.setOutput('definition', {name:'PHP tests',project:process.env.PROJECT,variant:{runtime:runtime.stdout.trim()},reports});
     - id: prepare
@@ -87,7 +73,7 @@ runs:
     - name: Prepare and retain reports
       id: reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@23aa1846c8c6d829f321984b6d0252ebc36b01ee # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}
