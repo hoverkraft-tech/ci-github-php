@@ -3,7 +3,7 @@
 # GitHub Reusable Workflow: Build PHP documentation
 
 <div align="center">
-  <img src="https://opengraph.githubassets.com/5a7c702c44d747bd5bc39e4250e7c3a85b252d06b7377fe8b308a033fd5f68c8/hoverkraft-tech/ci-github-php" width="60px" align="center" alt="Build PHP documentation" />
+  <img src="https://opengraph.githubassets.com/05ea9a9fdb45886f2706abb0ce737c6560eaedd105114eab302008c6b5d4a269/hoverkraft-tech/ci-github-php" width="60px" align="center" alt="Build PHP documentation" />
 </div>
 
 ---

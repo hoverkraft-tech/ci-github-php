@@ -14,16 +14,18 @@ workflow validates Composer metadata and tag identity before publication.
 `__shared-ci.yml` runs lint, dedicated workflows for each action, and an end-to-end call to the
 public CI and documentation workflows. The Composer fixture covers automatic and explicit tool installation,
 lockfile and lockfile-free setup, installation hooks, PHPUnit reports, and PHPStan.
-Test-action cases cover Composer-owned report generation, coverage publication,
+Test-action cases cover Composer-owned report generation, primary-runtime coverage,
 preparation, custom commands, and failure propagation. Dedicated lint and test
-workflows retrieve native artifacts in dependent jobs after successful or intentionally
-failed commands finish. They compare report names and content hashes, check
-that hidden project paths work without uploading unrelated files, and verify
-empty artifact outputs when no reports are produced. Read-only jobs exercise
-the default comment policy; separate jobs verify opt-in comments with collapsed
-details. Package integration tests create independent Git
-repositories and exercise distribution omissions, consumer commands, archive
-immutability, and cleanup.
+workflows retrieve native result artifacts after successful or intentionally
+failed commands finish. They verify filenames, native checksums, validation errors
+and exclusion of private project files. Verified negative fixture evidence is
+removed before consolidated reporting; this cleanup is confined to the test harness.
+
+The actions use common `prepare-ci-reports`; they neither publish comments nor
+forward report plans. One outer `ci-reports` publishes evidence and a separate
+`CI complete` job gates every required dependency. Package integration tests create
+independent Git repositories and exercise distribution omissions, consumer commands,
+archive immutability, and cleanup.
 
 Release guard checks live in `__test-workflow-release.yml`. They exercise the
 actual preparation and publication scripts: event restrictions, no-change status,
@@ -37,7 +39,7 @@ make setup
 make test
 ```
 
-`setup` installs dependencies for tracked Composer fixtures with scripts and plugins
+`setup` installs locked dependencies for tracked Composer fixtures with scripts and plugins
 disabled. `test` runs fixture lint and the Composer projects that declare a test script. `deps-update` refreshes their
 lockfiles, with `deps-update-interactive` for selecting updates; `deps-audit` reports dependency advisories without changing files.
 `make ci` installs, audits, tests and lints; it does not automatically fix files.

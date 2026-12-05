@@ -1,92 +1,72 @@
+# Run the project's Composer script and discover its supported native reports.
+# The script writes fresh reports under CI_REPORTS_DIR. Test scripts honor
+# CI_TEST_COVERAGE when selecting instrumentation. Run setup-php first.
+# Requires actions: read and contents: read. Call publish-ci-reports once after all jobs;
+# the separate CI complete gate decides whether the whole pipeline succeeded.
 name: Lint PHP
-description: |
-  Run a project-defined Composer lint script and report results.
-
-  Native lint reports are retained for seven days, including after command
-  failures. Only parsed report files are uploaded. Keep `comment: false` and
-  call the common `ci-reports` workflow after producer jobs for consolidated
-  comments with collapsed details.
+description: Run PHP lint checks, fail on native errors and retain evidence for
+  consolidated reporting.
 author: hoverkraft
 branding:
-  icon: package
+  icon: check-square
   color: blue
 inputs:
   working-directory:
-    description: Composer project directory. Run setup-php first to install its dependencies.
+    description: Composer project directory, with its dependencies installed.
     default: .
   command:
-    description: |
-      Composer script to execute, normally `lint:ci` in composer.json.
-      Define the tools and their configuration in that script. Examples:
-
-      - PHPStan: `phpstan analyse --error-format=checkstyle > phpstan-checkstyle.xml`
-      - Psalm: `psalm --output-format=checkstyle > psalm-checkstyle.xml`
-      - PHP_CodeSniffer: `phpcs --report=checkstyle --report-file=phpcs-checkstyle.xml`
-      - PHP CS Fixer: `php-cs-fixer check --format=checkstyle > php-cs-fixer-checkstyle.xml`
-
-      Redirecting output preserves the tool's exit status. The action discovers
-      Checkstyle reports for annotations and summaries. Use paths relative to the project;
-      for separate tooling installations, prefix binaries with `tools/vendor/bin/`.
-      See the [CI guide](../../.github/workflows/continuous-integration.md).
+    description:
+      Composer script to execute unchanged. Write native reports under
+      CI_REPORTS_DIR.
     default: lint:ci
-  comment:
-    description: Publish an individual lint PR comment. Requires pull-requests write permission. Fork comments are disabled. Leave false for consolidated reporting; annotations, summaries and artifacts remain enabled.
-    default: "false"
 outputs:
   report-artifact-id:
-    description: Native lint report artifact ID, empty when no supported reports were parsed.
-    value: ${{ steps.upload-reports.outputs.artifact-id }}
+    description: Native result artifact ID, automatically discovered by publish-ci-reports.
+    value: ${{ steps.reports.outputs.artifact-id }}
 runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@f165c0ca3e88604611481e1408ace1e0e3a5ee47 # 4.3.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
       with:
         working-directory: ${{ inputs.working-directory }}
+    - id: definition
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        PROJECT: ${{ steps.directory.outputs.workspace-relative-path || '.' }}
+        COMMAND: ${{ inputs.command }}
+      with:
+        script: |
+          const command = process.env.COMMAND.trim();
+          if (!command || command.startsWith('-') || /\s/.test(command)) throw new Error('command must name a Composer script.');
+          const reports = [{kind: 'lint'}];
+          const runtime = await exec.getExecOutput('php', ['-r', 'echo PHP_VERSION;'], {silent:true});
+          core.setOutput('definition', {name:'PHP lint checks',project:process.env.PROJECT,variant:{runtime:runtime.stdout.trim()},reports});
+    - id: prepare
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      with:
+        script: |
+          const fs = require('node:fs');
+          const path = require('node:path');
+          core.setOutput('report-directory', fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'ci-reports-')));
+          core.setOutput('definition', process.env.REPORT_DEFINITION);
+      env:
+        REPORT_DEFINITION: ${{ steps.definition.outputs.definition }}
     - id: run
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
         WORKING_DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
         COMMAND: ${{ inputs.command }}
-      with:
-        script: |-
-          const command = process.env.COMMAND.trim();
-          if (!command || command.startsWith('-')) throw new Error('command must name a Composer script.');
-          await exec.exec('composer', ['--no-interaction', 'run-script', '--timeout=0', command], {
-            cwd: process.env.WORKING_DIRECTORY,
-          });
-    - name: Report lint results
-      id: reports
-      if: ${{ !cancelled() && steps.directory.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/parse-ci-reports@f165c0ca3e88604611481e1408ace1e0e3a5ee47 # 4.3.1
-      with:
-        working-directory: ${{ steps.directory.outputs.absolute-path }}
-        report-paths: auto:lint
-        report-name: PHP lint
-        output-format: annotations,summary,markdown
-    - name: Publish individual report comment
-      if: ${{ !cancelled() && inputs.comment == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.reports.outputs.lint-markdown != '' }}
-      uses: hoverkraft-tech/ci-github-common/actions/create-or-update-comment@f165c0ca3e88604611481e1408ace1e0e3a5ee47 # 4.3.1
-      with:
-        title: PHP lint results
-        body: ${{ steps.reports.outputs.lint-markdown }}
-    - name: Prepare native report artifact
-      id: report-artifact
-      if: ${{ !cancelled() && steps.reports.outputs.parsed-files != '' }}
-      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-      env:
-        REPORT_FILES: ${{ steps.reports.outputs.parsed-files }}
+        CI_REPORTS_DIR: ${{ steps.prepare.outputs.report-directory }}
+        CI: "true"
       with:
         script: |
-          core.setOutput('files', JSON.parse(process.env.REPORT_FILES).join('\n'));
-          core.setOutput('id', require('node:crypto').randomUUID());
-    - name: Upload native lint reports
-      id: upload-reports
-      if: ${{ !cancelled() && steps.report-artifact.outputs.files != '' }}
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          await exec.exec('composer', ['--no-interaction', 'run-script', '--timeout=0', process.env.COMMAND.trim()], {cwd:process.env.WORKING_DIRECTORY});
+    - name: Prepare and retain reports
+      id: reports
+      if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
       with:
-        name: ci-reports-${{ github.run_attempt }}-${{ github.job }}-${{ steps.report-artifact.outputs.id }}
-        path: ${{ steps.report-artifact.outputs.files }}
-        include-hidden-files: true
-        if-no-files-found: error
-        retention-days: 7
+        definition: ${{ steps.prepare.outputs.definition }}
+        directory: ${{ steps.prepare.outputs.report-directory }}
+        outcome: ${{ steps.run.outcome }}
