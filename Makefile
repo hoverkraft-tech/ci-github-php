@@ -1,13 +1,13 @@
-.PHONY: help setup deps-install deps-update deps-update-interactive deps-audit test ci lint lint-fix
+GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir)
+
+.PHONY: help setup deps-update deps-update-interactive deps-audit test ci lint lint-fix
 
 COMPOSER_DIRECTORIES := $(patsubst %/composer.json,%,$(shell git ls-files '**/composer.json'))
 
 help: ## Display help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
-setup: deps-install ## Set up development dependencies
-
-deps-install: ## Install action and fixture dependencies without hooks or plugins
+setup: ## Install locked action and fixture dependencies without hooks or plugins
 	@set -e; for directory in $(COMPOSER_DIRECTORIES); do \
 		composer --working-dir="$$directory" --no-interaction --no-plugins install --no-scripts --prefer-dist; \
 	done
@@ -37,7 +37,7 @@ test: ## Run fixture lint and Composer project tests
 	done
 
 ci: ## Install, audit, test and lint without rewriting source files
-	$(MAKE) deps-install
+	$(MAKE) setup
 	$(MAKE) deps-audit
 	$(MAKE) test
 	$(MAKE) lint
@@ -56,12 +56,14 @@ lint-fix: ## Execute linting and fix
 
 define run_linter
 	DEFAULT_WORKSPACE="$(CURDIR)"; \
-	LINTER_IMAGE="linter:latest"; \
+	LINTER_IMAGE="ci-github-php-linter:local"; \
 	VOLUME="$$DEFAULT_WORKSPACE:$$DEFAULT_WORKSPACE"; \
 	DEFAULT_BRANCH="$$(git -C "$$DEFAULT_WORKSPACE" rev-parse --abbrev-ref HEAD 2>/dev/null)"; \
 	docker build --platform=linux/amd64 --build-arg UID=$(shell id -u) --build-arg GID=$(shell id -g) --tag $$LINTER_IMAGE .; \
 	docker run \
+		-v "$(GIT_COMMON_DIR):$(GIT_COMMON_DIR):ro" \
 		--platform=linux/amd64 \
+		-e RUN_LOCAL=true \
 		-e DEFAULT_WORKSPACE="$$DEFAULT_WORKSPACE" \
 		-e DEFAULT_BRANCH="$$DEFAULT_BRANCH" \
 		-e USE_FIND_ALGORITHM=false \
@@ -76,5 +78,7 @@ endef
 #############################
 # Argument fix workaround
 #############################
+ifneq ($(filter lint lint-fix,$(firstword $(MAKECMDGOALS))),)
 %:
 	@:
+endif

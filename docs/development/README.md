@@ -39,7 +39,7 @@ make setup
 make test
 ```
 
-`setup` installs dependencies for tracked Composer fixtures with scripts and plugins
+`setup` installs locked dependencies for tracked Composer fixtures with scripts and plugins
 disabled. `test` runs fixture lint and the Composer projects that declare a test script. `deps-update` refreshes their
 lockfiles, with `deps-update-interactive` for selecting updates; `deps-audit` reports dependency advisories without changing files.
 `make ci` installs, audits, tests and lints; it does not automatically fix files.
