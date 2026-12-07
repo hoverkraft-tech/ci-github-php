@@ -26,7 +26,7 @@ jobs for consolidated comments with collapsed details.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/test@9fc3d4e8925f8c6d87f1d46bd6b695ef75cb0f0a # 2.0.4
+- uses: hoverkraft-tech/ci-github-php/actions/test@2b8fe98aa4b21e6c88e3939b54a83740d141813f # 2.0.5
   with:
     # Composer project directory. Run setup-php first to install its dependencies.
     # Default: `.`
