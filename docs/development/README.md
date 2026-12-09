@@ -11,7 +11,7 @@ workflow validates Composer metadata and tag identity before publication.
 
 ## Validation
 
-`__shared-ci.yml` runs lint, dedicated workflows for each action, and an end-to-end call to the
+`__checks.yml` runs lint, dedicated workflows for each action, and an end-to-end call to the
 public CI and documentation workflows. The Composer fixture covers automatic and explicit tool installation,
 lockfile and lockfile-free setup, installation hooks, PHPUnit reports, and PHPStan.
 Test-action cases cover Composer-owned report generation, primary-runtime coverage,
@@ -22,7 +22,7 @@ and exclusion of private project files. Verified negative fixture evidence is
 removed before consolidated reporting; this cleanup is confined to the test harness.
 
 The actions use common `prepare-ci-reports`; they neither publish comments nor
-forward report plans. One outer `ci-reports` publishes evidence and a separate
+forward report plans. `__shared-ci.yml` publishes evidence once through `publish-ci-reports` and a separate
 `CI complete` job gates every required dependency. Package integration tests create
 independent Git repositories and exercise distribution omissions, consumer commands,
 archive immutability, and cleanup.

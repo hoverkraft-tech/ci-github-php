@@ -3,100 +3,22 @@ on:
   workflow_call: null
 permissions: {}
 jobs:
-  linter:
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+  checks:
+    uses: $/.github/workflows/__checks.yml
     permissions:
       actions: read
       contents: read
-      statuses: write
+      id-token: write
       issues: write
       packages: read
       pull-requests: write
       security-events: write
-    with:
-      linter-env: |-
-        VALIDATE_PHP_BUILTIN=false
-        VALIDATE_PHP_PHPCS=false
-        VALIDATE_PHP_PHPSTAN=false
-        VALIDATE_PHP_PSALM=false
-  test-workflow-continuous-integration:
-    uses: $/.github/workflows/__test-workflow-continuous-integration.yml
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: write
-      id-token: write
-      code-quality: write
-  test-action-get-php-versions:
-    uses: $/.github/workflows/__test-action-get-php-versions.yml
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
-  test-action-setup-php:
-    uses: $/.github/workflows/__test-action-setup-php.yml
-    permissions:
-      actions: read
-      contents: read
-  test-action-package-test:
-    uses: $/.github/workflows/__test-action-package-test.yml
-    permissions:
-      actions: read
-      contents: read
-  test-workflow-release:
-    uses: $/.github/workflows/__test-workflow-release.yml
-    permissions:
-      actions: read
-      contents: read
-  test-action-test:
-    strategy:
-      fail-fast: false
-      matrix:
-        scenario:
-          [
-            reports,
-            preparation,
-            composer-command,
-            failing-command,
-            failing-tests,
-            no-reports,
-          ]
-    uses: $/.github/workflows/__test-action-test.yml
-    with:
-      scenario: ${{ matrix.scenario }}
-    permissions:
-      actions: read
-      contents: read
-  test-action-lint:
-    strategy:
-      fail-fast: false
-      matrix:
-        scenario: [success, failure, no-reports]
-    uses: $/.github/workflows/__test-action-lint.yml
-    with:
-      scenario: ${{ matrix.scenario }}
-    permissions:
-      actions: read
-      contents: read
-  test-workflow-documentation:
-    uses: $/.github/workflows/__test-workflow-documentation.yml
-    permissions:
-      actions: read
-      contents: read
+      statuses: write
 
   reports:
     if: always()
-    needs:
-      - linter
-      - test-workflow-continuous-integration
-      - test-action-get-php-versions
-      - test-action-setup-php
-      - test-action-package-test
-      - test-workflow-release
-      - test-action-test
-      - test-action-lint
-      - test-workflow-documentation
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+    needs: checks
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@ab5ca248ec48a35ec4dff02cb46bfab11b04acf1 # 6.0.1
     permissions:
       actions: read
       contents: read
@@ -105,23 +27,13 @@ jobs:
       id-token: write
       security-events: write
     with:
-      job-results: ${{ toJSON(needs) }}
+      job-results: ${{ needs.checks.outputs.job-results || toJSON(needs) }}
 
   complete:
     name: CI complete
     if: always()
-    needs:
-      - linter
-      - test-workflow-continuous-integration
-      - test-action-get-php-versions
-      - test-action-setup-php
-      - test-action-package-test
-      - test-workflow-release
-      - test-action-test
-      - test-action-lint
-      - test-workflow-documentation
-      - reports
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/check-jobs.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+    needs: [checks, reports]
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/check-jobs.yml@ab5ca248ec48a35ec4dff02cb46bfab11b04acf1 # 6.0.1
     permissions: {}
     with:
       job-results: ${{ toJSON(needs) }}
