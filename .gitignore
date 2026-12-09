@@ -38,3 +38,6 @@ Thumbs.db
 
 # Workflow self-reference
 self-workflow/
+
+# Local CI report staging
+.cache/
