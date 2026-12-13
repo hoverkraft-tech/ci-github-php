@@ -44,11 +44,13 @@ lockfiles, with `deps-update-interactive` for selecting updates; `deps-audit` re
 `make ci` installs, audits, tests, verifies distributions and lints. Distribution
 verification rebuilds the bundle and fails if the committed output differs.
 
-JavaScript action tests follow the `parse-ci-reports` pattern: a standalone package,
-tests beside source, shared Node.js CI, JUnit and LCOV artifacts, and one combined
-CI report comment. The shared distribution workflow discovers action packages and
-tests isolated bundles without adjacent dependencies. Dependency update PRs rebuild
-bundles through the shared read-only builder and trusted writer workflows.
+Run `npm test` or `npm run test:watch` in `actions/get-php-versions`. The test
+script selects source files for coverage. The Node.js CI preset generates
+JUnit and LCOV reports, and Common publishes the combined CI report.
+
+Use `make check-distributions` to compare a local build with the committed
+bundle. In CI, Common checks the `dist` artifact from the Node.js build. The
+trusted writer can commit that same artifact for authorized dependency PRs.
 
 Run `make lint` for the repository's Docker lint checks. PHP analysis runs in the
 Composer integration workflow, using its declared runtime and tools; the generic

@@ -4,12 +4,10 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { run, runCli } from "./index.js";
 
-const entrypoint = process.env.ACTION_ENTRYPOINT
-  ? pathToFileURL(process.env.ACTION_ENTRYPOINT)
-  : new URL("./index.js", import.meta.url);
-const { run, runCli } = await import(entrypoint);
+const entrypoint = fileURLToPath(new URL("./index.js", import.meta.url));
 let workspace;
 beforeEach(async () => {
   workspace = await mkdtemp(join(tmpdir(), "php-action-"));
@@ -87,7 +85,7 @@ it("preserves the local JSON and highest-version CLI interfaces", async (t) => {
 it("executes the native action entry point and reports failures through core", async () => {
   const output = join(workspace, "outputs");
   await writeFile(output, "");
-  const result = spawnSync(process.execPath, [fileURLToPath(entrypoint)], {
+  const result = spawnSync(process.execPath, [entrypoint], {
     env: {
       ...process.env,
       GITHUB_WORKSPACE: workspace,
@@ -104,7 +102,7 @@ it("executes the native action entry point and reports failures through core", a
 it("executes the CLI entry point and rejects invalid arguments", () => {
   const result = spawnSync(
     process.execPath,
-    [fileURLToPath(entrypoint), workspace, "--unknown"],
+    [entrypoint, workspace, "--unknown"],
     { encoding: "utf8" },
   );
   assert.equal(result.status, 1);

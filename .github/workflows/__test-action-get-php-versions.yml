@@ -4,19 +4,16 @@ on:
 permissions: {}
 jobs:
   unit:
-    uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@fbd3522b68c55a6314aadbededaa487825ba9b35 # 3.0.0
+    uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@3dd979fbf23d337919b7ff1d97148ecb54d94cae # 5.0.0
     permissions:
+      actions: read
       contents: read
-      id-token: write
       packages: read
-      pull-requests: write
       security-events: write
     with:
       working-directory: actions/get-php-versions
-      build: ""
-      lint: ""
-      code-ql: '{"languages":"typescript","config-file":".github/codeql/config.yml"}'
-      test: '{"comment":false,"report-group":"test-action-get-php-versions"}'
+      build: '{"artifact":"dist"}'
+      code-ql: '{"languages":"javascript-typescript","config-file":".github/codeql/config.yml"}'
   integration:
     runs-on: ubuntu-latest
     permissions:

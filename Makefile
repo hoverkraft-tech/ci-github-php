@@ -1,4 +1,4 @@
-.PHONY: help setup deps-install deps-update deps-update-interactive deps-audit build test ci lint lint-fix
+.PHONY: help setup deps-install deps-update deps-update-interactive deps-audit build check-distributions test ci lint lint-fix
 
 COMPOSER_DIRECTORIES := $(patsubst %/composer.json,%,$(shell git ls-files '**/composer.json'))
 NPM_DIRECTORIES := $(patsubst %/package.json,%,$(shell git ls-files 'actions/**/package.json' ':!:actions/**/dist/**'))
@@ -34,6 +34,14 @@ deps-audit: ## Audit action and fixture dependencies
 build: ## Rebuild standalone JavaScript action distributions
 	@set -e; for directory in $(NPM_DIRECTORIES); do npm --prefix="$$directory" run build; done
 
+check-distributions: build ## Verify committed distributions match their source
+	@set -eu; changes="$$(git status --porcelain --untracked-files=all -- ':(glob)actions/**/dist/**')"; \
+	if [ -n "$$changes" ]; then \
+		printf '%s\n' "$$changes"; \
+		echo 'Run make build and commit the generated distributions.' >&2; \
+		exit 1; \
+	fi
+
 test: ## Run fixture lint and standalone action tests
 	composer --working-dir=tests/php-project lint:ci
 	@set -e; for directory in $(COMPOSER_DIRECTORIES); do \
@@ -47,7 +55,7 @@ ci: ## Install, audit, test and lint without rewriting source files
 	$(MAKE) deps-install
 	$(MAKE) deps-audit
 	$(MAKE) test
-	@set -e; for directory in $(NPM_DIRECTORIES); do npm --prefix="$$directory" run check:dist; done
+	$(MAKE) check-distributions
 	$(MAKE) lint
 
 lint: ## Execute linting

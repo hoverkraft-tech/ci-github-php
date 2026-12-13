@@ -13,6 +13,7 @@ jobs:
     uses: $/.github/workflows/__shared-ci.yml
     permissions:
       actions: read
+      code-quality: write
       contents: read
       id-token: write
       security-events: write

@@ -1,0 +1,92 @@
+name: Internal - CI checks
+on:
+  workflow_call:
+    outputs:
+      job-results:
+        description: Every check result, supplied automatically by GitHub.
+        value: ${{ toJSON(jobs) }}
+permissions: {}
+jobs:
+  linter:
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+    permissions:
+      actions: read
+      contents: read
+      statuses: write
+      issues: write
+      packages: read
+      pull-requests: write
+      security-events: write
+    with:
+      linter-env: |-
+        VALIDATE_PHP_BUILTIN=false
+        VALIDATE_PHP_PHPCS=false
+        VALIDATE_PHP_PHPSTAN=false
+        VALIDATE_PHP_PSALM=false
+  test-workflow-continuous-integration:
+    uses: $/.github/workflows/__test-workflow-continuous-integration.yml
+    permissions:
+      contents: read
+      id-token: write
+  test-action-get-php-versions:
+    uses: $/.github/workflows/__test-action-get-php-versions.yml
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+  distributions:
+    needs: test-action-get-php-versions
+    if: ${{ !cancelled() }}
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/action-distributions.yml@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+  test-action-setup-php:
+    uses: $/.github/workflows/__test-action-setup-php.yml
+    permissions:
+      contents: read
+  test-action-package-test:
+    uses: $/.github/workflows/__test-action-package-test.yml
+    permissions:
+      contents: read
+  test-workflow-release:
+    uses: $/.github/workflows/__test-workflow-release.yml
+    permissions:
+      contents: read
+  test-action-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          [
+            reports,
+            publication-disabled,
+            preparation,
+            composer-command,
+            failing-command,
+            failing-tests,
+            no-reports,
+          ]
+    uses: $/.github/workflows/__test-action-test.yml
+    with:
+      scenario: ${{ matrix.scenario }}
+    permissions:
+      contents: read
+      pull-requests: write
+  test-action-lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [success, failure, no-reports]
+    uses: $/.github/workflows/__test-action-lint.yml
+    with:
+      scenario: ${{ matrix.scenario }}
+    permissions:
+      contents: read
+      pull-requests: write
+  test-workflow-documentation:
+    uses: $/.github/workflows/__test-workflow-documentation.yml
+    permissions:
+      contents: read
