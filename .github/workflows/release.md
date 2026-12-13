@@ -3,7 +3,7 @@
 # GitHub Reusable Workflow: Release Composer Package
 
 <div align="center">
-  <img src="https://opengraph.githubassets.com/a34afe6048695ba84de01344b4411e2ff7f3d84ff89656758648d934c793f392/hoverkraft-tech/ci-github-php" width="60px" align="center" alt="Release Composer Package" />
+  <img src="https://opengraph.githubassets.com/5a7c702c44d747bd5bc39e4250e7c3a85b252d06b7377fe8b308a033fd5f68c8/hoverkraft-tech/ci-github-php" width="60px" align="center" alt="Release Composer Package" />
 </div>
 
 ---
@@ -150,7 +150,7 @@ on:
 permissions: {}
 jobs:
   release:
-    uses: hoverkraft-tech/ci-github-php/.github/workflows/release.yml@b81aa7b46f6b7a18ff1d9582c918cc1cc8296b98 # 2.0.0
+    uses: hoverkraft-tech/ci-github-php/.github/workflows/release.yml@2b8fe98aa4b21e6c88e3939b54a83740d141813f # 2.0.5
     permissions:
       contents: write
       pull-requests: read

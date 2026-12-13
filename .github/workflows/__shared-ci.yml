@@ -3,9 +3,8 @@ on:
   workflow_call: null
 permissions: {}
 jobs:
-  lint:
-    name: linter
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@d07ee49b460ae2f3815804b5153fe918092aa321 # 4.2.0
+  linter:
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@f165c0ca3e88604611481e1408ace1e0e3a5ee47 # 4.3.1
     permissions:
       contents: read
       statuses: write
@@ -15,7 +14,6 @@ jobs:
       actions: read
       security-events: write
     with:
-      comment: false
       linter-env: |-
         VALIDATE_PHP_BUILTIN=false
         VALIDATE_PHP_PHPCS=false
@@ -31,9 +29,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      packages: read
-      pull-requests: write
-      security-events: write
   test-action-setup-php:
     uses: $/.github/workflows/__test-action-setup-php.yml
     permissions:
@@ -81,16 +76,3 @@ jobs:
     uses: $/.github/workflows/__test-workflow-documentation.yml
     permissions:
       contents: read
-  test-bundled-actions:
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/test-action-distributions.yml@d07ee49b460ae2f3815804b5153fe918092aa321 # 4.2.0
-    permissions:
-      contents: read
-  reports:
-    needs: [lint, test-action-get-php-versions]
-    if: always()
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/ci-reports.yml@d07ee49b460ae2f3815804b5153fe918092aa321 # 4.2.0
-    permissions:
-      contents: read
-      pull-requests: write
-    with:
-      job-results: ${{ toJSON(needs) }}
