@@ -21,7 +21,6 @@ jobs:
       id-token: write
       security-events: write
       statuses: write
-      issues: write
       packages: read
       pull-requests: write
       code-quality: write
