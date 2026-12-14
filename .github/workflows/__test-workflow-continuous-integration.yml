@@ -107,19 +107,16 @@ jobs:
     permissions:
       actions: read
       contents: read
-      id-token: write
     with:
       working-directory: tests/php-project
-      test: '{"cache":".phpunit.cache","coverage":true}'
+      test: '{"cache":".phpunit.cache"}'
       runs-on: '["ubuntu-24.04"]'
-      dependency-review: false
   checks-disabled:
     name: Act - Disable checks
     uses: $/.github/workflows/continuous-integration.yml
     permissions:
       actions: read
       contents: read
-      id-token: write
     with:
       working-directory: tests/php-project
       checks: false

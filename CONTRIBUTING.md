@@ -1,6 +1,6 @@
 # Contributing
 
-Use the [common commit process](https://github.com/hoverkraft-tech/ci-github-common/blob/ab5ca248ec48a35ec4dff02cb46bfab11b04acf1/docs/usage/commits.md)
+Use the [common commit process](https://github.com/hoverkraft-tech/ci-github-common/blob/d851f5469b2817379e43e1f56e4a771ef9f1114e/docs/usage/commits.md)
 for commit messages, PR titles and dependency updates.
 
 When contributing to this repository, please first discuss the change you wish to make via issue,
