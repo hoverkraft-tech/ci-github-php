@@ -77,3 +77,9 @@ Docker action references, the root `.php-version`, and the Composer bootstrap
 version. The maintenance workflow receives its GitHub App credentials from this
 repository's CI bot configuration; public reusable workflows do not assume those
 variables or secrets exist in callers.
+
+## CI testing strategy
+
+Use `Arrange -`, `Act -` and `Assert -` step names in the dedicated action
+workflows. Verify observable outputs and expected failures. Run necessary
+`Cleanup -` steps even when assertions fail.

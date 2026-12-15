@@ -6,40 +6,43 @@
 [![License](https://img.shields.io/badge/License-MIT-blue)](#license)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-Reusable GitHub Actions and workflows for PHP applications and Composer libraries.
-Install dependencies, lint, test, generate API documentation, and publish
-GitHub releases with Conventional Commit version planning.
+## Overview
+
+Run [continuous integration](.github/workflows/continuous-integration.md)
+for PHP applications and Composer libraries. Generate API documentation
+and [publish GitHub releases](.github/workflows/release.md) with versions
+derived from Conventional Commits.
 
 ## Prerequisites
 
-Use GitHub.com and Linux runners. Self-hosted runners require GitHub Actions
-runner 2.336.0 or newer for native `$/` action references. GitHub Enterprise Server
-is not supported. Documentation builds require Docker on the runner.
+Use GitHub.com and a runner that supports same-repository `$/` references.
+Pin external actions and workflows to a reviewed commit SHA.
 
-Define project commands in Composer scripts. Start with the
-[CI guide](.github/workflows/continuous-integration.md) for the default conventions and
-optional configuration.
+Self-hosted runners require version 2.336.0 or newer.
+Use Linux runners and define the project commands in Composer scripts.
+Documentation builds also require Docker.
 
 ## Actions
 
 ### Continuous integration
 
-- [Lint](actions/lint/README.md): run Composer lint scripts and report issues.
-- [Test](actions/test/README.md): run tests, reports and coverage.
-- [Test a Composer distribution](actions/package/test/README.md): check the committed source as an installed dependency.
+- [Lint](actions/lint/README.md) - Run Composer lint scripts and report issues.
+- [Test](actions/test/README.md) - Run tests, reports and coverage.
+- [Test a Composer distribution](actions/package/test/README.md) - Check the committed source as an installed dependency.
 
 ### Environment setup
 
-- [Get PHP versions](actions/get-php-versions/README.md): discover stable versions allowed by Composer.
-- [Setup PHP](actions/setup-php/README.md): install PHP and Composer dependencies.
+- [Get PHP versions](actions/get-php-versions/README.md) - Discover stable versions allowed by Composer.
+- [Setup PHP](actions/setup-php/README.md) - Install PHP and Composer dependencies.
 
-## Reusable workflows and guides
+## Reusable workflows
 
-- [Continuous integration](.github/workflows/continuous-integration.md): reusable CI inputs and outputs.
-- [Documentation](.github/workflows/documentation.md): generate PHP API documentation for separate deployment.
-- [Prepare package release](.github/workflows/prepare-package-release.md): plan a version before validation.
-- [Release](.github/workflows/release.md): manual and scheduled Composer releases, configuration and recovery.
-- [Documentation index](docs/README.md): usage and development guides.
+- [Continuous integration](.github/workflows/continuous-integration.md) - Reusable CI inputs and outputs.
+- [Documentation](.github/workflows/documentation.md) - Generate PHP API documentation for separate deployment.
+- [Prepare package release](.github/workflows/prepare-package-release.md) - Plan a version before validation.
+- [Release](.github/workflows/release.md) - Manual and scheduled Composer releases, configuration and recovery.
+
+See the [documentation index](docs/README.md) for additional guides.
 
 ## Contributing
 
