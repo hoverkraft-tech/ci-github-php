@@ -18,10 +18,9 @@
 
 ## Overview
 
-Run [continuous integration](.github/workflows/continuous-integration.md)
-for PHP applications and Composer libraries. Generate API documentation
-and [publish GitHub releases](.github/workflows/release.md) with versions
-derived from Conventional Commits.
+This repository provides opinionated GitHub Actions and reusable workflows for
+continuous integration in PHP applications and Composer libraries. It also
+supports API documentation generation and Composer package releases.
 
 ## Prerequisites
 
