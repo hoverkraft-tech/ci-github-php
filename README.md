@@ -1,4 +1,8 @@
+<!-- header:start -->
+
 # Continuous Integration - GitHub - PHP
+
+<!-- header:end -->
 
 [![Continuous Integration](https://github.com/hoverkraft-tech/ci-github-php/actions/workflows/__main-ci.yml/badge.svg)](https://github.com/hoverkraft-tech/ci-github-php/actions/workflows/__main-ci.yml)
 
