@@ -21,7 +21,7 @@ Test the committed Composer distribution in an isolated production installation,
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/package/test@2b8fe98aa4b21e6c88e3939b54a83740d141813f # 2.0.5
+- uses: hoverkraft-tech/ci-github-php/actions/package/test@d5691c25d4124be5e11c1670755a03fd863467dd # 2.0.6
   with:
     # Git repository root containing the public composer.json. Set up PHP and Composer first.
     # Default: `.`
