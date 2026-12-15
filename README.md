@@ -31,6 +31,19 @@ Self-hosted runners require version 2.336.0 or newer.
 Use Linux runners and define the project commands in Composer scripts.
 Documentation builds also require Docker.
 
+<!-- workflows:start -->
+
+## Reusable workflows
+
+| Workflow                                                                         | Description                                                                                       |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [Continuous integration](.github/workflows/continuous-integration.md)            | Use `continuous-integration.yml` from both your pull request and default-branch workflows.        |
+| [Build PHP documentation](.github/workflows/documentation.md)                    | Build PHP API documentation with phpDocumentor and upload it for a separate deployment job.       |
+| [Prepare Composer Package Release](.github/workflows/prepare-package-release.md) | Plan a Composer source release before validation, without changing repository state.              |
+| [Release Composer Package](.github/workflows/release.md)                         | Publish a Composer library after preparation and successful validation of the same source commit. |
+
+<!-- workflows:end -->
+
 <!-- actions:start -->
 
 ## Actions
@@ -49,19 +62,6 @@ Documentation builds also require Docker.
 | [Test Composer package](actions/package/test/README.md) | Test the committed Composer distribution in an isolated production installation, respecting Git export rules. |
 
 <!-- actions:end -->
-
-<!-- workflows:start -->
-
-## Reusable workflows
-
-| Workflow                                                                         | Description                                                                                       |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [Continuous integration](.github/workflows/continuous-integration.md)            | Use `continuous-integration.yml` from both your pull request and default-branch workflows.        |
-| [Build PHP documentation](.github/workflows/documentation.md)                    | Build PHP API documentation with phpDocumentor and upload it for a separate deployment job.       |
-| [Prepare Composer Package Release](.github/workflows/prepare-package-release.md) | Plan a Composer source release before validation, without changing repository state.              |
-| [Release Composer Package](.github/workflows/release.md)                         | Publish a Composer library after preparation and successful validation of the same source commit. |
-
-<!-- workflows:end -->
 
 See the [documentation index](docs/README.md) for additional guides or the
 [development guide](docs/development/README.md) for local checks.
