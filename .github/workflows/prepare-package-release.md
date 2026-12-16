@@ -3,7 +3,7 @@
 # GitHub Reusable Workflow: Prepare Composer Package Release
 
 <div align="center">
-  <img src="https://opengraph.githubassets.com/05ea9a9fdb45886f2706abb0ce737c6560eaedd105114eab302008c6b5d4a269/hoverkraft-tech/ci-github-php" width="60px" align="center" alt="Prepare Composer Package Release" />
+  <img src="../logo.svg" width="60px" align="center" alt="Prepare Composer Package Release" />
 </div>
 
 ---
