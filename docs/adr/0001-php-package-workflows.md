@@ -110,6 +110,20 @@ updates effective for both CI and local tooling. Missing or conflicting pins fai
 before fetching the resolver. This couples automatic local selection to a checkout
 with consistent workflow pins; an explicit PHP version bypasses discovery.
 
+### Native Node.js resolver follow-up
+
+Use GitHub's native Node.js runtime for discovery. Keep the inputs, outputs,
+constraint semantics and path containment. Local Docker builds use the same
+bundle. The shared Node.js CI and distribution workflows test the action,
+check its bundle and update it on authorized dependency PRs.
+
+The published `composer-semver` 0.1.1 parser differed from Composer 3.6.0 on
+eight of 49 constraints, including wildcard exclusions, hyphen bounds and
+malformed syntax. Until [the upstream fix](https://github.com/shyim/composer-semver-ts/pull/1)
+is released, pin its source archive by commit and checksum. Compile it before
+testing and bundling without enabling install scripts. Keep the regression
+cases when switching back to the published package.
+
 ## Alternatives
 
 Copying npm's version-update step would introduce source churn that Composer does

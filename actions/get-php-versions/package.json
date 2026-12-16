@@ -1,0 +1,25 @@
+{
+  "name": "get-php-versions",
+  "private": true,
+  "description": "Discover stable PHP releases matching Composer constraints",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-global-setup=./build-composer-semver.js '--test-coverage-include=src/**' '--test-coverage-exclude=src/**/*.test.js'",
+    "test:watch": "node --test --test-global-setup=./build-composer-semver.js --watch",
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && node build-composer-semver.js",
+    "build": "ncc build src/index.js --out dist --target es2022 --no-cache --minify --license licenses.txt"
+  },
+  "author": "hoverkraft",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.9.0"
+  },
+  "dependencies": {
+    "@actions/core": "3.0.1",
+    "composer-semver": "https://codeload.github.com/neilime/composer-semver-ts/tar.gz/86086e55051fad28fd447d96128f0f5b394743bc"
+  },
+  "devDependencies": {
+    "@vercel/ncc": "0.45.0",
+    "esbuild-wasm": "0.28.2"
+  }
+}
