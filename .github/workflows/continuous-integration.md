@@ -146,7 +146,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-php/.github/workflows/continuous-integration.yml@d5691c25d4124be5e11c1670755a03fd863467dd # 2.0.6
+    uses: hoverkraft-tech/ci-github-php/.github/workflows/continuous-integration.yml@9e84b4c18ac422c1d7ea33723c73259b0724e0c0 # feat/native-github-coverage
     permissions:
       actions: read
       contents: read
