@@ -18,10 +18,12 @@ jobs:
           - failing-command
           - mutated-archive
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Arrange - Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: $/actions/setup-php
+      - name: Arrange - Set up PHP
+        uses: $/actions/setup-php
         with:
           working-directory: tests/php-project
           install-dependencies: "false"

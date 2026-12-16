@@ -2,45 +2,57 @@
 
 Actions are standalone. Prefer `actions/github-script` and its supplied `core`,
 `exec`, `io`, and `glob` helpers. Composer metadata validation needs no dependency
-installation. The standalone version resolver uses Composer's constraint parser and
-PHP.net release metadata; its Dockerfile installs only its own locked dependencies.
-The action builds and runs that image with the runner's UID/GID and a read-only
-checkout mount. `github-script` publishes the resolver's JSON as action outputs.
+installation. The standalone version resolver uses `composer-semver` and PHP.net
+release metadata. Its native Node.js entry point bundles its locked dependencies
+and uses `@actions/core` for inputs, outputs and failures. The local Docker image
+contains the same bundle and defaults to an unprivileged user.
 Release planning and creation use `ci-github-publish`; the release
 workflow validates Composer metadata and tag identity before publication.
 
 ## Validation
 
-`__shared-ci.yml` runs lint, dedicated workflows for each action, and an end-to-end call to the
+`__checks.yml` runs lint, dedicated workflows for each action, and an end-to-end call to the
 public CI and documentation workflows. The Composer fixture covers automatic and explicit tool installation,
 lockfile and lockfile-free setup, installation hooks, PHPUnit reports, and PHPStan.
-Test-action cases cover Composer-owned report generation, coverage publication,
+Test-action cases cover Composer-owned report generation, primary-runtime coverage,
 preparation, custom commands, and failure propagation. Dedicated lint and test
-workflows retrieve native artifacts in dependent jobs after successful or intentionally
-failed commands finish. They compare report names and content hashes, check
-that hidden project paths work without uploading unrelated files, and verify
-empty artifact outputs when no reports are produced. Read-only jobs exercise
-the default comment policy; separate jobs verify opt-in comments with collapsed
-details. Package integration tests create independent Git
-repositories and exercise distribution omissions, consumer commands, archive
-immutability, and cleanup.
+workflows retrieve native result artifacts after successful or intentionally
+failed commands finish. They verify filenames, native checksums, validation errors
+and exclusion of private project files. Verified negative fixture evidence is
+removed before consolidated reporting; this cleanup is confined to the test harness.
+
+The actions use common `prepare-ci-reports`; they neither publish comments nor
+forward report plans. `__shared-ci.yml` publishes evidence once through `publish-ci-reports` and a separate
+`CI complete` job gates every required dependency. Package integration tests create
+independent Git repositories and exercise distribution omissions, consumer commands,
+archive immutability, and cleanup.
 
 Release guard checks live in `__test-workflow-release.yml`. They exercise the
 actual preparation and publication scripts: event restrictions, no-change status,
 prepared tag handoff, retry context and Composer metadata. Shared planner and
 verifier tests in `ci-github-publish` cover force and tag recovery. They never create a tag or release.
 
-With PHP 8.4.1 or newer, Composer and Git installed, run:
+With PHP 8.4.1 or newer, Composer, Node.js 24.9 or newer, npm and Git installed, run:
 
 ```sh
 make setup
 make test
 ```
 
-`setup` installs dependencies for tracked Composer fixtures with scripts and plugins
-disabled. `test` runs fixture lint and the Composer projects that declare a test script. `deps-update` refreshes their
+`setup` installs dependencies for tracked Composer and npm projects with installation hooks
+disabled. `test` runs fixture lint and project tests. `build` rebuilds the committed
+JavaScript action bundles. `deps-update` refreshes dependency
 lockfiles, with `deps-update-interactive` for selecting updates; `deps-audit` reports dependency advisories without changing files.
-`make ci` installs, audits, tests and lints; it does not automatically fix files.
+`make ci` installs, audits, tests, verifies distributions and lints. Distribution
+verification rebuilds the bundle and fails if the committed output differs.
+
+Run `npm test` or `npm run test:watch` in `actions/get-php-versions`. The test
+script selects source files for coverage. The Node.js CI preset generates
+JUnit and LCOV reports, and Common publishes the combined CI report.
+
+Use `make check-distributions` to compare a local build with the committed
+bundle. In CI, Common checks the `dist` artifact from the Node.js build. The
+trusted writer can commit that same artifact for authorized dependency PRs.
 
 Run `make lint` for the repository's Docker lint checks. PHP analysis runs in the
 Composer integration workflow, using its declared runtime and tools; the generic
@@ -56,7 +68,7 @@ through `ci-github-publish/.github/workflows/release-actions.yml`. Update metada
 then regenerate using that tool. The CI and release workflows include their authored guides in leading comments;
 regeneration writes them to the corresponding `.github/workflows/*.md` files.
 
-Dependabot updates GitHub Actions, action Composer manifests and lockfiles, Composer
+Dependabot updates GitHub Actions, action npm and Composer manifests and lockfiles, Composer
 fixtures, containers, and development containers. Recursive action directory patterns
 cover standalone action dependencies without a per-action list. Each ecosystem explicitly uses the `build` commit prefix with a
 dependency scope. The root `.commitlintrc.json` configures the same rules for
@@ -75,3 +87,9 @@ Docker action references, the root `.php-version`, and the Composer bootstrap
 version. The maintenance workflow receives its GitHub App credentials from this
 repository's CI bot configuration; public reusable workflows do not assume those
 variables or secrets exist in callers.
+
+## CI testing strategy
+
+Use `Arrange -`, `Act -` and `Assert -` step names in the dedicated action
+workflows. Verify observable outputs and expected failures. Run necessary
+`Cleanup -` steps even when assertions fail.

@@ -4,22 +4,27 @@ on:
 permissions: {}
 jobs:
   unit:
-    uses: $/.github/workflows/continuous-integration.yml
+    uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@8f4aec59f27feb40a346096045a35165589ac67f # 5.0.1
     permissions:
+      actions: read
       contents: read
-      id-token: write
+      packages: read
+      security-events: write
     with:
       working-directory: actions/get-php-versions
-      lint: "false"
-      dependency-review: false
+      build: '{"artifact":"dist"}'
+      code-ql: '{"languages":"javascript-typescript","config-file":".github/codeql/config.yml"}'
   integration:
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Arrange - Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Arrange - Composer is the only version declaration
         run: |
           rm .php-version

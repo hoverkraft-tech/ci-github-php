@@ -22,6 +22,8 @@ cobertura.xml
 
 # Build artifacts
 dist/
+!actions/**/dist/
+node_modules/
 build/
 coverage/
 
@@ -38,3 +40,6 @@ Thumbs.db
 
 # Workflow self-reference
 self-workflow/
+
+# Local CI report staging
+.cache/
