@@ -23,7 +23,7 @@
 #
 # Use `runs-on` for a JSON array of Linux runner labels, for example
 # `runs-on: '["self-hosted", "linux"]'`. Every job uses those labels.
-# Automatic PHP version discovery requires Docker. Set `php-versions` explicitly to skip discovery.
+# PHP version discovery uses GitHub's native Node.js runtime with bundled dependencies.
 # Set `checks: false` to skip lint, tests, dependency review and distribution checks.
 #
 # ### Runtime and dependencies

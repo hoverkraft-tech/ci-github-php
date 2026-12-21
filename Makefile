@@ -1,10 +1,10 @@
 GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir)
 
-.PHONY: help setup deps-audit test test-fixture lint-fixture lint lint-fix docs ci deps-update deps-update-interactive
+.PHONY: help setup deps-audit test test-fixture lint-fixture lint lint-fix docs ci build check-distributions deps-update deps-update-interactive
 
 LINTER_IMAGE := ci-github-php-linter:local
-COMPOSER_DIRECTORIES := actions/get-php-versions tests/php-project tests/php-project/tools
-TEST_PACKAGES := $(patsubst %/package.json,%,$(wildcard actions/*/package.json actions/*/*/package.json tests/*/package.json))
+COMPOSER_DIRECTORIES := tests/php-project tests/php-project/tools
+TEST_PACKAGES := $(patsubst %/package.json,%,$(wildcard actions/*/package.json actions/package/*/package.json tests/*/package.json))
 
 help: ## Display commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-24s %s\n", $$1, $$2}'
@@ -32,8 +32,18 @@ deps-audit: ## Audit action and fixture dependencies
 	done
 	$(call run_npm_for_packages,audit)
 
+build: ## Rebuild standalone JavaScript action distributions
+	$(call run_npm_for_packages,run build --if-present)
+
+check-distributions: build ## Verify committed distributions match their source
+	@set -eu; changes="$$(git status --porcelain --untracked-files=all -- ':(glob)actions/**/dist/**')"; \
+	if [ -n "$$changes" ]; then \
+		printf '%s\n' "$$changes"; \
+		echo 'Run make build and commit the generated distributions.' >&2; \
+		exit 1; \
+	fi
+
 test: ## Run action and workflow tests
-	composer --working-dir=actions/get-php-versions test
 	$(call run_npm_for_packages,test)
 
 test-fixture: ## Run the Composer fixture's PHPUnit tests
@@ -65,6 +75,7 @@ ci: ## Run checks without rewriting source
 	$(MAKE) test
 	$(MAKE) lint-fixture
 	$(MAKE) test-fixture
+	$(MAKE) check-distributions
 	$(MAKE) lint
 
 define run_npm_for_packages

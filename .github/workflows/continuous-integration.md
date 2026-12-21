@@ -38,7 +38,7 @@ disables the corresponding job. Missing commands fail the job.
 
 Use `runs-on` for a JSON array of Linux runner labels, for example
 `runs-on: '["self-hosted", "linux"]'`. Every job uses those labels.
-Automatic PHP version discovery requires Docker. Set `php-versions` explicitly to skip discovery.
+PHP version discovery uses GitHub's native Node.js runtime with bundled dependencies.
 Set `checks: false` to skip lint, tests, dependency review and distribution checks.
 
 ### Runtime and dependencies
@@ -152,7 +152,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-php/.github/workflows/continuous-integration.yml@d5691c25d4124be5e11c1670755a03fd863467dd # 2.0.6
+    uses: hoverkraft-tech/ci-github-php/.github/workflows/continuous-integration.yml@5dd5263d33a291efc84282e9d259ea1327bb6e06 # feat/native-github-coverage
     permissions:
       actions: read
       contents: read

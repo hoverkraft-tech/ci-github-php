@@ -1,6 +1,4 @@
 parameters:
     level: max
     bootstrapFiles:
-        - ../../actions/get-php-versions/vendor/autoload.php
-    scanDirectories:
-        - ../../tests/php-project/src
+        - ../../tests/php-project/vendor/autoload.php

@@ -26,6 +26,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - directory: actions/get-php-versions
+            build: '{"artifact":"dist"}'
+            coverage: true
           - directory: actions/lint
             coverage: true
           - directory: actions/package/test
@@ -43,24 +46,26 @@ jobs:
       security-events: write
     with:
       working-directory: ${{ matrix.directory }}
-      code-ql: ${{ strategy.job-index == 0 && 'javascript-typescript' || '' }}
+      build: ${{ matrix.build || 'auto' }}
+      code-ql: ${{ strategy.job-index == 0 && '{"languages":"javascript-typescript","config-file":".github/codeql/config.yml"}' || '' }}
       dependency-review: ${{ strategy.job-index == 0 }}
       test: ${{ matrix.coverage && 'auto' || '{"coverage":false}' }}
 
-  continuous-integration-php:
-    name: CI (actions/get-php-versions)
-    uses: $/.github/workflows/continuous-integration.yml
-    permissions: &report-permissions
+  distributions:
+    needs: continuous-integration
+    if: ${{ !cancelled() }}
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/action-distributions.yml@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+    permissions:
       actions: read
       contents: read
-    with:
-      working-directory: actions/get-php-versions
-      dependency-review: false
+      pull-requests: read
 
   test-workflow-continuous-integration:
     name: Test workflow "continuous-integration"
     uses: $/.github/workflows/__test-workflow-continuous-integration.yml
-    permissions: *report-permissions
+    permissions: &report-permissions
+      actions: read
+      contents: read
 
   test-workflow-documentation:
     name: Test workflow "documentation"

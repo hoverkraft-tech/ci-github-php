@@ -1,22 +1,23 @@
 # Development
 
 Open the repository in a dev container to install the locked dependencies automatically.
-For a local checkout, install Git, Make, Node.js 24 or newer, npm, PHP 8.4.1
+For a local checkout, install Git, Make, Node.js 24.9 or newer, npm, PHP 8.4.1
 or newer, Composer and Docker. Run `make setup` before the first test.
 
 ## Local checks
 
 | Command                                    | Purpose                                                                             |
 | ------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `make test`                                | Run the PHP version resolver and JavaScript test suites.                            |
+| `make test`                                | Run the JavaScript suites for the actions and workflows.                            |
 | `npm --prefix actions/test run test:watch` | Watch one package while editing it.                                                 |
 | `make lint-fixture test-fixture`           | Validate Composer metadata and platform requirements, then run PHPStan and PHPUnit. |
 | `make lint`                                | Run the shared Super-Linter image, including the PHP validators.                    |
-| `make ci`                                  | Install dependencies, audit, run the tests and lint.                                |
+| `make check-distributions`                 | Rebuild the version resolver and check the committed bundle.                        |
+| `make ci`                                  | Install dependencies, audit, run the tests, verify distributions and lint.          |
 
 Use `make deps-update` to refresh npm and Composer lockfiles. Run `make deps-audit`
 to check them for advisories. Setup disables installation scripts and Composer plugins.
-PHPStan and Psalm use the resolver's Composer autoloader through `.github/linters/`.
+PHPStan and Psalm use the fixture's autoloader through `.github/linters/`.
 
 ## Testing an action
 
@@ -29,15 +30,11 @@ exclusion to `**/*.test.cjs` because its default skips the entire action directo
 Workflow tests in `tests/workflows` execute inline scripts and report test results only.
 The release suites check preparation and publication separately without creating a tag or release.
 
-Register JavaScript packages in the Node.js matrix in `.github/workflows/__checks.yml`.
+Register each package in the Node.js matrix in `.github/workflows/__checks.yml`.
 Set `coverage: true` on entries that test JavaScript source files.
-The repository runs dependency review and JavaScript CodeQL once. The PHP workflow
-runs Composer validation and PHPUnit on `actions/get-php-versions`. To run just the
-resolver tests locally, use `composer --working-dir=actions/get-php-versions test`.
-
-The resolver uses `composer/semver` inside a Docker image. Its unit tests use a fixed
-catalog in `tests/ComposerConstraints.json` under the action directory. Integration
-tests check the live PHP.net catalog, local Docker usage and workspace boundaries.
+The repository runs dependency review and JavaScript CodeQL once. The resolver
+also collects source coverage and builds its `dist` artifact. Common checks that
+artifact against Git. Only the trusted writer may update authorized dependency PRs.
 
 Give each action a dedicated `__test-action-*.yml` workflow. Use `Arrange -`,
 `Act -` and `Assert -` step names. Run necessary `Cleanup -` steps even on failure.
