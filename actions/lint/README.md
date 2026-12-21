@@ -30,7 +30,7 @@ Requires actions: read and contents: read. Publish once with publish-ci-reports.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/lint@6552788a3df003dd581f83c50443815528ef691c # feat/native-github-coverage
+- uses: hoverkraft-tech/ci-github-php/actions/lint@d5691c25d4124be5e11c1670755a03fd863467dd # 2.0.6
   with:
     # Composer project directory, with its dependencies installed.
     # Default: `.`
