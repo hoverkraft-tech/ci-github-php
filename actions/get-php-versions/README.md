@@ -29,7 +29,7 @@ Declare supported PHP versions in `composer.json`:
 
 The CI workflow discovers stable releases allowed by that constraint and tests
 the newest matching patch of each minor. Its highest version runs lint and package
-checks and publishes coverage. A new stable minor is included when the constraint
+checks and collects coverage. A new stable minor is included when the constraint
 already allows it. Explicitly restricted ranges require a deliberate Composer change
 before CI adds another minor. End-of-life versions remain tested when still allowed.
 
@@ -47,7 +47,7 @@ version when the job needs it.
 
 ### Overrides
 
-`php-versions` overrides the CI matrix. Its last entry is primary. Automatic matrix
+`php-versions` overrides the CI matrix. The highest version is primary. Automatic matrix
 discovery uses `require.php` even when a `.php-version` file exists.
 
 The setup action selects its runtime in this order:
@@ -102,7 +102,7 @@ development image name for subsequent commands.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/get-php-versions@d5691c25d4124be5e11c1670755a03fd863467dd # 2.0.6
+- uses: hoverkraft-tech/ci-github-php/actions/get-php-versions@6552788a3df003dd581f83c50443815528ef691c # feat/native-github-coverage
   with:
     # Project directory relative to the checkout.
     # Default: `.`

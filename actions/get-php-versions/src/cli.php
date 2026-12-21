@@ -7,7 +7,7 @@ use Hoverkraft\PhpVersions\PhpVersions;
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 try {
-    if ($argc < 2 || $argc > 3 || ($argc === 3 && $argv[2] !== '--latest')) {
+    if (!isset($argc, $argv) || $argc < 2 || $argc > 3 || ($argc === 3 && $argv[2] !== '--latest')) {
         throw new InvalidArgumentException('Usage: php src/cli.php PROJECT_DIRECTORY [--latest]');
     }
     $directory = realpath($argv[1]);
@@ -22,7 +22,8 @@ try {
         }
     }
     $versions = (new PhpVersions())->resolve($directory);
-    echo (($argv[2] ?? '') === '--latest' ? $versions['php-version'] : json_encode($versions, JSON_THROW_ON_ERROR)) . PHP_EOL;
+    $output = isset($argv[2]) ? $versions['php-version'] : json_encode($versions, JSON_THROW_ON_ERROR);
+    echo $output . PHP_EOL;
 } catch (Throwable $error) {
     fwrite(STDERR, $error->getMessage() . PHP_EOL);
     exit(1);

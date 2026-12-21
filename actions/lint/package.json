@@ -1,0 +1,15 @@
+{
+  "name": "lint-action-tests",
+  "private": true,
+  "description": "Test Composer lint selection and report requirements",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch"
+  },
+  "author": "hoverkraft",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

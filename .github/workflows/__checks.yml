@@ -1,0 +1,112 @@
+name: Internal - CI checks
+
+on:
+  workflow_call:
+    outputs:
+      job-results:
+        description: Every check result, supplied automatically by GitHub.
+        value: ${{ toJSON(jobs) }}
+
+permissions: {}
+
+jobs:
+  lint:
+    name: linter
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+      statuses: write
+
+  continuous-integration:
+    name: CI (${{ matrix.directory }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - directory: actions/lint
+            coverage: true
+          - directory: actions/package/test
+            coverage: true
+          - directory: actions/setup-php
+            coverage: true
+          - directory: actions/test
+            coverage: true
+          - directory: tests/workflows
+    uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@8f4aec59f27feb40a346096045a35165589ac67f # 5.0.1
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+    with:
+      working-directory: ${{ matrix.directory }}
+      code-ql: ${{ strategy.job-index == 0 && 'javascript-typescript' || '' }}
+      dependency-review: ${{ strategy.job-index == 0 }}
+      test: ${{ matrix.coverage && 'auto' || '{"coverage":false}' }}
+
+  continuous-integration-php:
+    name: CI (actions/get-php-versions)
+    uses: $/.github/workflows/continuous-integration.yml
+    permissions: &report-permissions
+      actions: read
+      contents: read
+    with:
+      working-directory: actions/get-php-versions
+      dependency-review: false
+
+  test-workflow-continuous-integration:
+    name: Test workflow "continuous-integration"
+    uses: $/.github/workflows/__test-workflow-continuous-integration.yml
+    permissions: *report-permissions
+
+  test-workflow-documentation:
+    name: Test workflow "documentation"
+    uses: $/.github/workflows/__test-workflow-documentation.yml
+    permissions: *report-permissions
+
+  test-action-get-php-versions:
+    name: Test action "get-php-versions"
+    uses: $/.github/workflows/__test-action-get-php-versions.yml
+    permissions: &action-permissions
+      contents: read
+
+  test-action-setup-php:
+    name: Test action "setup-php"
+    uses: $/.github/workflows/__test-action-setup-php.yml
+    permissions: *action-permissions
+
+  test-action-package-test:
+    name: Test action "package/test"
+    uses: $/.github/workflows/__test-action-package-test.yml
+    permissions: *action-permissions
+
+  test-action-lint:
+    name: Test action "lint" (${{ matrix.scenario }})
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [success, failure, no-reports]
+    uses: $/.github/workflows/__test-action-lint.yml
+    with:
+      scenario: ${{ matrix.scenario }}
+    permissions: *report-permissions
+
+  test-action-test:
+    name: Test action "test" (${{ matrix.scenario }})
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - reports
+          - preparation
+          - composer-command
+          - failing-command
+          - failing-tests
+          - no-reports
+    uses: $/.github/workflows/__test-action-test.yml
+    with:
+      scenario: ${{ matrix.scenario }}
+    permissions: *report-permissions

@@ -1,77 +1,61 @@
 # Development
 
-Actions are standalone. Prefer `actions/github-script` and its supplied `core`,
-`exec`, `io`, and `glob` helpers. Composer metadata validation needs no dependency
-installation. The standalone version resolver uses Composer's constraint parser and
-PHP.net release metadata; its Dockerfile installs only its own locked dependencies.
-The action builds and runs that image with the runner's UID/GID and a read-only
-checkout mount. `github-script` publishes the resolver's JSON as action outputs.
-Release planning and creation use `ci-github-publish`; the release
-workflow validates Composer metadata and tag identity before publication.
+Open the repository in a dev container to install the locked dependencies automatically.
+For a local checkout, install Git, Make, Node.js 24 or newer, npm, PHP 8.4.1
+or newer, Composer and Docker. Run `make setup` before the first test.
 
-## Validation
+## Local checks
 
-`__shared-ci.yml` runs lint, dedicated workflows for each action, and an end-to-end call to the
-public CI and documentation workflows. The Composer fixture covers automatic and explicit tool installation,
-lockfile and lockfile-free setup, installation hooks, PHPUnit reports, and PHPStan.
-Test-action cases cover Composer-owned report generation, coverage publication,
-preparation, custom commands, and failure propagation. Dedicated lint and test
-workflows retrieve native artifacts in dependent jobs after successful or intentionally
-failed commands finish. They compare report names and content hashes, check
-that hidden project paths work without uploading unrelated files, and verify
-empty artifact outputs when no reports are produced. Read-only jobs exercise
-the default comment policy; separate jobs verify opt-in comments with collapsed
-details. Package integration tests create independent Git
-repositories and exercise distribution omissions, consumer commands, archive
-immutability, and cleanup.
+| Command                                    | Purpose                                                                             |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `make test`                                | Run the PHP version resolver and JavaScript test suites.                            |
+| `npm --prefix actions/test run test:watch` | Watch one package while editing it.                                                 |
+| `make lint-fixture test-fixture`           | Validate Composer metadata and platform requirements, then run PHPStan and PHPUnit. |
+| `make lint`                                | Run the shared Super-Linter image, including the PHP validators.                    |
+| `make ci`                                  | Install dependencies, audit, run the tests and lint.                                |
 
-Release guard checks live in `__test-workflow-release.yml`. They exercise the
-actual preparation and publication scripts: event restrictions, no-change status,
-prepared tag handoff, retry context and Composer metadata. Shared planner and
-verifier tests in `ci-github-publish` cover force and tag recovery. They never create a tag or release.
+Use `make deps-update` to refresh npm and Composer lockfiles. Run `make deps-audit`
+to check them for advisories. Setup disables installation scripts and Composer plugins.
+PHPStan and Psalm use the resolver's Composer autoloader through `.github/linters/`.
 
-With PHP 8.4.1 or newer, Composer and Git installed, run:
+## Testing an action
 
-```sh
-make setup
-make test
-```
+Keep each action standalone. Put its tests and package manifest under `actions/<name>`.
+Keep orchestration in the composite action. Load its JavaScript from the action's
+own `src/` directory using `github.action_path`. Test those modules directly with
+adjacent `*.test.cjs` files, `node:test`, `describe` and `it`. The Node.js CI workflow
+collects coverage from these modules. For actions named `test`, set Node's coverage
+exclusion to `**/*.test.cjs` because its default skips the entire action directory.
+Workflow tests in `tests/workflows` execute inline scripts and report test results only.
+The release suites check preparation and publication separately without creating a tag or release.
 
-`setup` installs dependencies for tracked Composer fixtures with scripts and plugins
-disabled. `test` runs fixture lint and the Composer projects that declare a test script. `deps-update` refreshes their
-lockfiles, with `deps-update-interactive` for selecting updates; `deps-audit` reports dependency advisories without changing files.
-`make ci` installs, audits, tests and lints; it does not automatically fix files.
+Register JavaScript packages in the Node.js matrix in `.github/workflows/__checks.yml`.
+Set `coverage: true` on entries that test JavaScript source files.
+The repository runs dependency review and JavaScript CodeQL once. The PHP workflow
+runs Composer validation and PHPUnit on `actions/get-php-versions`. To run just the
+resolver tests locally, use `composer --working-dir=actions/get-php-versions test`.
 
-Run `make lint` for the repository's Docker lint checks. PHP analysis runs in the
-Composer integration workflow, using its declared runtime and tools; the generic
-linter does not reinstall the PHP fixtures with its own runtime. Checkov skips
-third-party `vendor/` contents installed by local fixture setup. Release integration tests
-must not publish tags or releases in consumer repositories. Validate planning and
-publication guards independently, and use caller pull requests for real CI runs.
+The resolver uses `composer/semver` inside a Docker image. Its unit tests use a fixed
+catalog in `tests/ComposerConstraints.json` under the action directory. Integration
+tests check the live PHP.net catalog, local Docker usage and workspace boundaries.
 
-## Documentation and updates
+Give each action a dedicated `__test-action-*.yml` workflow. Use `Arrange -`,
+`Act -` and `Assert -` step names. Run necessary `Cleanup -` steps even on failure.
+Use hosted runners for behavior that requires GitHub, Docker or a real PHP setup.
 
-Action readmes and workflow reference sections are generated by CI Dokumentor
-through `ci-github-publish/.github/workflows/release-actions.yml`. Update metadata,
-then regenerate using that tool. The CI and release workflows include their authored guides in leading comments;
-regeneration writes them to the corresponding `.github/workflows/*.md` files.
+## Composer and reporting
 
-Dependabot updates GitHub Actions, action Composer manifests and lockfiles, Composer
-fixtures, containers, and development containers. Recursive action directory patterns
-cover standalone action dependencies without a per-action list. Each ecosystem explicitly uses the `build` commit prefix with a
-dependency scope. The root `.commitlintrc.json` configures the same rules for
-contributors and Dependabot. Conventional types and required subjects remain
-blocking; casing and line lengths produce warnings. Local linting, commit checks
-and the semantic pull request workflow read that repository configuration.
+The Composer fixture exercises automatic PHP discovery and the `test` and `phpstan`
+scripts. The actions add the reporting flags for known tools. Custom `test:ci` and
+`lint:ci` scripts receive a fresh report directory and control their own arguments.
 
-The resolver has unit coverage for Composer constraints, patch bounds, exclusions,
-prereleases and discovery failures. Its integration workflow checks default setup,
-explicit overrides, workspace containment, unchanged runner PHP, and the same
-resolver in local Docker builds. Public CI exercises automatic
-matrix discovery against the nested Composer fixture.
+Lint and test integration cases download the reports and check filenames, contents,
+validation errors and exclusion of private files. Expected failures are cleaned up
+before `__shared-ci.yml` publishes one combined report. The separate `CI complete`
+job checks the outcome of the checks and publication.
 
-Renovate follows the common Hoverkraft maintenance workflow for
-Docker action references, the root `.php-version`, and the Composer bootstrap
-version. The maintenance workflow receives its GitHub App credentials from this
-repository's CI bot configuration; public reusable workflows do not assume those
-variables or secrets exist in callers.
+## Documentation
+
+Edit action metadata and workflow comments, then run `make docs`. CI Dokumentor
+generates the catalog and component guides. Set `GITHUB_TOKEN` when GitHub limits
+anonymous access. The shared release workflow regenerates references for the release.

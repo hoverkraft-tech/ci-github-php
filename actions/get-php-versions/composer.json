@@ -16,8 +16,8 @@
     }
   },
   "scripts": {
-    "test": "phpunit --bootstrap vendor/autoload.php src/PhpVersionsTest.php",
-    "test:ci": "@test --log-junit=junit.xml --coverage-cobertura=cobertura.xml --coverage-filter=src"
+    "lint": "@composer validate --strict",
+    "test": "phpunit"
   },
   "config": {
     "sort-packages": true,

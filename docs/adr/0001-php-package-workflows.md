@@ -70,6 +70,16 @@ The initial package scope is one public Composer package at a Git repository roo
 Private registry authentication, splitting monorepos, prerelease channels, and
 application deployment targets need concrete consumers before adding interfaces.
 
+## Native reporting for Composer scripts
+
+The 2026-12-20 pilot review supersedes the requirement above for dedicated
+report scripts in every library. TwbsHelper and AssetsBundle already run
+PHPUnit with their own configuration. Repeating report flags in each library
+also made every PHP version collect coverage. The shared actions now supply
+the reporting arguments for standard checks and limit coverage to one runtime.
+Projects with custom preparation or output formats can still supply explicit
+scripts, which receive no extra arguments.
+
 ## Composer-based PHP version discovery
 
 The 2026-11-11 review replaces the default single-runtime CI selection with a
@@ -109,6 +119,19 @@ Local builds derive it from the existing workflow commit pins, keeping dependenc
 updates effective for both CI and local tooling. Missing or conflicting pins fail
 before fetching the resolver. This couples automatic local selection to a checkout
 with consistent workflow pins; an explicit PHP version bypasses discovery.
+
+### Resolver runtime review on 2026-12-21
+
+Keep the PHP resolver with Composer's own constraint parser for this release.
+The Node.js prototype reduced median discovery time from eight seconds to one
+on hosted Ubuntu runners. Its pinned [parser patch](https://github.com/shyim/composer-semver-ts/pull/1)
+matched the original 49 constraints but differed from Composer on 14 of 1,003
+additional inputs. For example, it selected PHP 8.3.15 for `<=8.3.15@dev`,
+which Composer rejected in an offline installation check.
+
+The [original migration](https://github.com/hoverkraft-tech/ci-github-php/pull/16)
+remains a separate experiment. Reconsider a native action when a maintained
+parser release passes the Composer cases, including stability and range bounds.
 
 ## Alternatives
 
