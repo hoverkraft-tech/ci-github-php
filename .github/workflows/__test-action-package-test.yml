@@ -1,11 +1,15 @@
-name: Internal - Test package/test action
+name: Internal - Tests for package/test action
+
 on:
-  workflow_call: null
+  workflow_call:
+
 permissions: {}
+
 jobs:
   package:
     name: Package (${{ matrix.fixture }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:
@@ -18,10 +22,13 @@ jobs:
           - failing-command
           - mutated-archive
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Arrange - Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: $/actions/setup-php
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Arrange - Set up PHP
+        uses: $/actions/setup-php
         with:
           working-directory: tests/php-project
           install-dependencies: "false"
@@ -36,7 +43,16 @@ jobs:
             const path = require('node:path');
             const directory = path.join(process.env.GITHUB_WORKSPACE, '.test-package-fixture');
             await io.mkdirP(path.join(directory, 'src'));
-            const manifest = {name: 'ci/example-' + process.env.FIXTURE, description: 'Composer package test fixture', type: 'library', license: 'MIT', require: {php: '^8.2'}, autoload: {'psr-4': {'Example\\': 'src/'}}, bin: ['bin/example'], scripts: {'post-install-cmd': 'exit 1'}};
+            const manifest = {
+              name: 'ci/example-' + process.env.FIXTURE,
+              description: 'Composer package test fixture',
+              type: 'library',
+              license: 'MIT',
+              require: {php: '^8.2'},
+              autoload: {'psr-4': {'Example\\': 'src/'}},
+              bin: ['bin/example'],
+              scripts: {'post-install-cmd': 'exit 1'},
+            };
             fs.writeFileSync(path.join(directory, 'src', 'Message.php'), '<?php namespace Example; final class Message { public function text(): string { return "hello"; } }');
             await io.mkdirP(path.join(directory, 'bin'));
             fs.writeFileSync(path.join(directory, 'bin', 'example'), '#!/usr/bin/env php\n<?php echo "example\\n";');

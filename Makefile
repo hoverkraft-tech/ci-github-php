@@ -1,21 +1,25 @@
-.PHONY: help setup deps-install deps-update deps-update-interactive deps-audit test ci lint lint-fix
+GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir)
 
-COMPOSER_DIRECTORIES := $(patsubst %/composer.json,%,$(shell git ls-files '**/composer.json'))
+.PHONY: help setup deps-audit test test-fixture lint-fixture lint lint-fix docs ci deps-update deps-update-interactive
 
-help: ## Display help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
+LINTER_IMAGE := ci-github-php-linter:local
+COMPOSER_DIRECTORIES := actions/get-php-versions tests/php-project tests/php-project/tools
+TEST_PACKAGES := $(patsubst %/package.json,%,$(wildcard actions/*/package.json actions/*/*/package.json tests/*/package.json))
 
-setup: deps-install ## Set up development dependencies
+help: ## Display commands
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-24s %s\n", $$1, $$2}'
 
-deps-install: ## Install action and fixture dependencies without hooks or plugins
+setup: ## Install locked action and fixture dependencies without hooks or plugins
 	@set -e; for directory in $(COMPOSER_DIRECTORIES); do \
 		composer --working-dir="$$directory" --no-interaction --no-plugins install --no-scripts --prefer-dist; \
 	done
+	$(call run_npm_for_packages,ci --ignore-scripts --no-audit --no-fund)
 
 deps-update: ## Update action and fixture dependencies and lockfiles
 	@set -e; for directory in $(COMPOSER_DIRECTORIES); do \
 		composer --working-dir="$$directory" --no-interaction --no-plugins update --no-scripts --prefer-dist; \
 	done
+	$(call run_npm_for_packages,update --ignore-scripts)
 
 deps-update-interactive: ## Interactively select fixture dependency updates
 	@set -e; for directory in $(COMPOSER_DIRECTORIES); do \
@@ -26,54 +30,67 @@ deps-audit: ## Audit action and fixture dependencies
 	@set -e; for directory in $(COMPOSER_DIRECTORIES); do \
 		composer --working-dir="$$directory" --no-interaction --no-plugins audit; \
 	done
+	$(call run_npm_for_packages,audit)
 
-test: ## Run fixture lint and Composer project tests
-	composer --working-dir=tests/php-project lint:ci
+test: ## Run action and workflow tests
+	composer --working-dir=actions/get-php-versions test
+	$(call run_npm_for_packages,test)
+
+test-fixture: ## Run the Composer fixture's PHPUnit tests
+	composer --working-dir=tests/php-project test
+
+lint-fixture: ## Check Composer metadata, platform requirements and PHP code
 	@set -e; for directory in $(COMPOSER_DIRECTORIES); do \
-		if php -r 'exit(isset(json_decode(file_get_contents($$argv[1]), true)["scripts"]["test"]) ? 0 : 1);' "$$directory/composer.json"; then \
-			composer --working-dir="$$directory" test; \
-		fi; \
+		composer --working-dir="$$directory" --no-plugins validate --strict; \
+		composer --working-dir="$$directory" --no-plugins check-platform-reqs; \
 	done
+	composer --working-dir=tests/php-project phpstan
 
-ci: ## Install, audit, test and lint without rewriting source files
-	$(MAKE) deps-install
-	$(MAKE) deps-audit
-	$(MAKE) test
-	$(MAKE) lint
-
-lint: ## Execute linting
+lint: ## Run the shared Docker linter
 	$(call run_linter,)
 
-lint-fix: ## Execute linting and fix
-	$(call run_linter, \
-		-e FIX_JSON_PRETTIER=true \
-		-e FIX_JAVASCRIPT_PRETTIER=true \
-		-e FIX_YAML_PRETTIER=true \
-		-e FIX_MARKDOWN=true \
-		-e FIX_MARKDOWN_PRETTIER=true \
-		-e FIX_NATURAL_LANGUAGE=true)
+lint-fix: ## Apply supported formatting fixes
+	$(call run_linter,-e FIX_YAML_PRETTIER=true -e FIX_MARKDOWN=true -e FIX_MARKDOWN_PRETTIER=true -e FIX_BIOME_FORMAT=true -e FIX_BIOME_LINT=true)
 
-define run_linter
-	DEFAULT_WORKSPACE="$(CURDIR)"; \
-	LINTER_IMAGE="linter:latest"; \
-	VOLUME="$$DEFAULT_WORKSPACE:$$DEFAULT_WORKSPACE"; \
-	DEFAULT_BRANCH="$$(git -C "$$DEFAULT_WORKSPACE" rev-parse --abbrev-ref HEAD 2>/dev/null)"; \
-	docker build --platform=linux/amd64 --build-arg UID=$(shell id -u) --build-arg GID=$(shell id -g) --tag $$LINTER_IMAGE .; \
-	docker run \
-		--platform=linux/amd64 \
-		-e DEFAULT_WORKSPACE="$$DEFAULT_WORKSPACE" \
-		-e DEFAULT_BRANCH="$$DEFAULT_BRANCH" \
-		-e USE_FIND_ALGORITHM=false \
-		-e FILTER_REGEX_INCLUDE="$(filter-out $@,$(MAKECMDGOALS))" \
-		-e IGNORE_GITIGNORED_FILES=true \
-		$(1) \
-		-v $$VOLUME \
-		--rm \
-		$$LINTER_IMAGE
+docs: ## Generate the README catalog and component guides
+	docker run --rm --user $(shell id -u):$(shell id -g) \
+		-v "$(CURDIR):/workspace" -w /workspace -e GITHUB_TOKEN \
+		ghcr.io/hoverkraft-tech/ci-dokumentor/cli:0.7.0 \
+		generate --repository github --cicd github-actions \
+		--source README.md "actions/**/action.{yml,yaml}" ".github/workflows/!(__*).{yml,yaml}"
+
+ci: ## Run checks without rewriting source
+	$(MAKE) setup
+	$(MAKE) deps-audit
+	$(MAKE) test
+	$(MAKE) lint-fixture
+	$(MAKE) test-fixture
+	$(MAKE) lint
+
+define run_npm_for_packages
+	@set -eu; \
+	for directory in $(TEST_PACKAGES); do \
+		npm --prefix "$$directory" $(1); \
+	done
 endef
 
-#############################
-# Argument fix workaround
-#############################
+define run_linter
+	docker build --build-arg UID=$(shell id -u) --build-arg GID=$(shell id -g) --tag $(LINTER_IMAGE) .
+	# Super-Linter installs every composer.json it finds, including those in an existing vendor tree.
+	@set -eu; mkdir -p .cache; \
+	vendor=$$(mktemp -d "$(CURDIR)/.cache/lint.XXXXXXXX"); \
+	trap 'rm -rf "$$vendor"' EXIT; \
+	for project in $(COMPOSER_DIRECTORIES); do mkdir -p "$$project/vendor" "$$vendor/$$project"; done; \
+	docker run --rm \
+		-v "$(GIT_COMMON_DIR):$(GIT_COMMON_DIR):ro" -v "$(CURDIR):$(CURDIR)" \
+		$(foreach project,$(COMPOSER_DIRECTORIES),-v "$$vendor/$(project):$(CURDIR)/$(project)/vendor") \
+		-e DEFAULT_WORKSPACE="$(CURDIR)" -e DEFAULT_BRANCH="$$(git rev-parse --abbrev-ref HEAD)" \
+		-e RUN_LOCAL=true -e FILTER_REGEX_INCLUDE="$(filter-out $@,$(MAKECMDGOALS))" \
+		-e USE_FIND_ALGORITHM=false -e IGNORE_GITIGNORED_FILES=true $(1) $(LINTER_IMAGE)
+endef
+
+# Accept optional file patterns after lint or lint-fix.
+ifneq ($(filter lint lint-fix,$(firstword $(MAKECMDGOALS))),)
 %:
 	@:
+endif

@@ -15,22 +15,24 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@f165c0ca3e88604611481e1408ace1e0e3a5ee47 # 4.3.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: test
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
+        ACTION_PATH: ${{ github.action_path }}
         DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
         COMMANDS: ${{ inputs.commands }}
       with:
         script: |-
+          const { ComposerPackage } = require(`${process.env.ACTION_PATH}/src/ComposerPackage.cjs`);
           const fs = require('node:fs');
           const path = require('node:path');
           const { createHash } = require('node:crypto');
           const cwd = process.env.DIRECTORY;
           const prefix = await exec.getExecOutput('git', ['rev-parse', '--show-prefix'], {cwd, silent: true});
-          if (prefix.stdout.trim()) throw new Error('Composer distributions must use a Git repository root.');
+          ComposerPackage.assertRepositoryRoot(prefix.stdout);
           const directory = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'composer-test-'));
           const archive = path.join(directory, 'source.zip');
           const digest = () => createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
@@ -40,28 +42,10 @@ runs:
             const source = path.join(directory, 'package');
             await io.mkdirP(source);
             const entries = await exec.getExecOutput('unzip', ['-Z1', archive], { silent: true });
-            for (const entry of entries.stdout.trim().split(/\r?\n/)) {
-              const target = path.resolve(source, entry);
-              if (!target.startsWith(source + path.sep)) throw new Error('Archive entries must stay inside the package.');
-            }
+            ComposerPackage.assertArchiveEntries(source, entries.stdout);
             await exec.exec('unzip', ['-q', archive, '-d', source]);
-            const manifest = JSON.parse(fs.readFileSync(path.join(source, 'composer.json'), 'utf8'));
-            const name = manifest.name;
-            if (typeof name !== 'string' || !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/.test(name)) throw new Error('Archive must declare a Composer package name.');
-            if (manifest.version !== undefined) throw new Error('Composer library versions must come from Git tags.');
+            const name = ComposerPackage.validate(source);
             await exec.exec('composer', ['--no-interaction', '--no-plugins', 'validate', '--strict'], { cwd: source });
-            const checkPath = entry => {
-              if (typeof entry !== 'string') throw new Error('Invalid packaged autoload or binary path.');
-              const file = path.resolve(source, entry);
-              if (file !== source && !file.startsWith(source + path.sep)) throw new Error('Packaged entry points must stay inside the package.');
-              if (!fs.existsSync(file)) throw new Error('Missing packaged entry point: ' + entry);
-              const resolved = fs.realpathSync(file);
-              if (resolved !== source && !resolved.startsWith(source + path.sep)) throw new Error('Packaged entry points must not link outside the package.');
-            };
-            for (const map of [manifest.autoload?.['psr-4'], manifest.autoload?.['psr-0']]) {
-              for (const entry of Object.values(map || {}).flat()) checkPath(entry);
-            }
-            for (const entry of [...(manifest.autoload?.files || []), ...(typeof manifest.bin === 'string' ? [manifest.bin] : manifest.bin || [])]) checkPath(entry);
             const consumer = path.join(directory, 'consumer');
             await io.mkdirP(consumer);
             fs.writeFileSync(path.join(consumer, 'composer.json'), JSON.stringify({

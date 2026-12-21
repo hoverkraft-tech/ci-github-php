@@ -1,25 +1,22 @@
-name: Internal - Test Composer PHP version discovery
+name: Internal - Tests for get-php-versions action
+
 on:
   workflow_call:
+
 permissions: {}
+
 jobs:
-  unit:
-    uses: $/.github/workflows/continuous-integration.yml
-    permissions:
-      contents: read
-      id-token: write
-    with:
-      working-directory: actions/get-php-versions
-      lint: "false"
-      dependency-review: false
   integration:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Arrange - Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Arrange - Composer is the only version declaration
         run: |
           rm .php-version
@@ -32,6 +29,7 @@ jobs:
           working-directory: tests/php-project
       - name: Assert - Discovery preserves the runner PHP installation
         run: test "$(php -r 'echo PHP_VERSION;')" = "$(cat "$RUNNER_TEMP/php-version-before")"
+
       - name: Act - Set up the highest compatible release
         id: setup
         uses: $/actions/setup-php
@@ -53,60 +51,21 @@ jobs:
             assert.equal(process.env.INSTALLED, process.env.HIGHEST.split('.').slice(0, 2).join('.'));
             const {stdout} = await exec.getExecOutput('php', ['-r', 'echo PHP_VERSION;'], {silent: true});
             assert.equal(stdout.trim(), process.env.HIGHEST);
-      - name: Arrange - Project version file overrides automatic selection
-        run: echo '8.2' > tests/php-project/.php-version
-      - name: Act - Honor the version file
-        id: file
-        uses: $/actions/setup-php
-        with:
-          working-directory: tests/php-project
-          install-dependencies: "false"
-      - name: Act - Explicit version overrides the version file
-        id: explicit
-        uses: $/actions/setup-php
-        with:
-          working-directory: tests/php-project
-          php-version: "8.3"
-          install-dependencies: "false"
-      - name: Assert - Overrides are preserved
-        env:
-          FILE_VERSION: ${{ steps.file.outputs.php-version }}
-          EXPLICIT_VERSION: ${{ steps.explicit.outputs.php-version }}
-        run: |
-          test "$FILE_VERSION" = '8.2'
-          test "$EXPLICIT_VERSION" = '8.3'
-      - name: Arrange - Composer platform override
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const fs = require('node:fs');
-            fs.rmSync('tests/php-project/.php-version');
-            fs.rmSync('tests/php-project/composer.lock');
-            const manifest = JSON.parse(fs.readFileSync('tests/php-project/composer.json', 'utf8'));
-            manifest.config = {...manifest.config, platform: {php: '8.2.0'}};
-            fs.writeFileSync('tests/php-project/composer.json', JSON.stringify(manifest));
-      - name: Act - Honor Composer platform selection
-        id: platform
-        uses: $/actions/setup-php
-        with:
-          working-directory: tests/php-project
-          install-dependencies: "false"
-      - name: Assert - Composer platform override is preserved
-        env:
-          PLATFORM_VERSION: ${{ steps.platform.outputs.php-version }}
-        run: test "$PLATFORM_VERSION" = '8.2'
+
       - name: Act - Resolve the local Docker build runtime
         id: docker
         run: |
           docker build --tag php-version-resolver actions/get-php-versions
-          test "$(docker run --rm --entrypoint id php-version-resolver -u)" -ne 0
           version=$(docker run --rm --user "$(id -u):$(id -g)" --volume "$GITHUB_WORKSPACE/tests/php-project:/project:ro" php-version-resolver)
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
       - name: Assert - Local builds use the same Composer constraint
         env:
           DOCKER_VERSION: ${{ steps.docker.outputs.version }}
           ACTION_VERSION: ${{ steps.versions.outputs.php-version }}
-        run: test "$DOCKER_VERSION" = "$ACTION_VERSION"
+        run: |
+          test "$(docker run --rm --entrypoint id php-version-resolver -u)" -ne 0
+          test "$DOCKER_VERSION" = "$ACTION_VERSION"
+
       - name: Arrange - Project symlink escapes the checkout
         run: ln -s /tmp tests/php-project/outside
       - name: Act - Reject a directory outside the checkout

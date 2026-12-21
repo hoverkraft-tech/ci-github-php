@@ -37,28 +37,25 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@f165c0ca3e88604611481e1408ace1e0e3a5ee47 # 4.3.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: version-file
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
+        ACTION_PATH: ${{ github.action_path }}
         DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
         PHP_VERSION: ${{ inputs.php-version }}
       with:
         script: |-
-          const fs = require('node:fs');
-          const path = require('node:path');
-          const local = path.join(process.env.DIRECTORY, '.php-version');
-          const versionFile = fs.existsSync(local) ? local : path.join(process.env.GITHUB_WORKSPACE, '.php-version');
-          core.setOutput('path', fs.existsSync(versionFile) ? versionFile : '');
-          if (process.env.PHP_VERSION || fs.existsSync(versionFile)) return;
-          const read = name => {
-            const file = path.join(process.env.DIRECTORY, name);
-            return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
-          };
-          const platform = read('composer.lock')['platform-overrides']?.php || read('composer.json').config?.platform?.php;
-          core.setOutput('discover', !fs.existsSync(versionFile) && !platform);
+          const { PhpVersionSource } = require(`${process.env.ACTION_PATH}/src/PhpVersionSource.cjs`);
+          const { path, discover } = PhpVersionSource.resolve({
+            directory: process.env.DIRECTORY,
+            workspace: process.env.GITHUB_WORKSPACE,
+            version: process.env.PHP_VERSION,
+          });
+          core.setOutput('path', path);
+          core.setOutput('discover', discover);
     - id: versions
       if: inputs.php-version == '' && steps.version-file.outputs.discover == 'true'
       uses: $/actions/get-php-versions
@@ -77,6 +74,7 @@ runs:
     - id: configuration
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
+        ACTION_PATH: ${{ github.action_path }}
         WORKING_DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
         COMPOSER_DIRECTORIES: ${{ inputs.composer-directories }}
         INSTALL_DEPENDENCIES: ${{ inputs.install-dependencies }}
@@ -84,31 +82,20 @@ runs:
         IGNORE_PLUGINS: ${{ inputs.ignore-plugins }}
       with:
         script: |-
+          const { ComposerDirectories } = require(`${process.env.ACTION_PATH}/src/ComposerDirectories.cjs`);
           const fs = require('node:fs');
-          const path = require('node:path');
           for (const key of ['INSTALL_DEPENDENCIES', 'IGNORE_SCRIPTS', 'IGNORE_PLUGINS']) {
             if (!['true', 'false'].includes(process.env[key])) throw new Error(key + ' must be true or false.');
           }
           const root = fs.realpathSync(process.env.WORKING_DIRECTORY);
           const configured = process.env.COMPOSER_DIRECTORIES.trim();
-          const directories = configured ? JSON.parse(configured) : ['.'];
-          if (!configured && fs.statSync(path.join(root, 'tools', 'composer.json'), { throwIfNoEntry: false })?.isFile()) directories.push('tools');
-          if (!Array.isArray(directories) || !directories.length || directories.some(value => typeof value !== 'string' || !value || path.isAbsolute(value))) {
-            throw new Error('composer-directories must be a nonempty JSON array of relative directories.');
-          }
-          const resolved = directories.map(directory => {
-            const absolute = fs.realpathSync(path.resolve(root, directory));
-            if (absolute !== root && !absolute.startsWith(root + path.sep)) throw new Error('Composer directories must stay inside working-directory.');
-            if (!fs.statSync(path.join(absolute, 'composer.json'), { throwIfNoEntry: false })?.isFile()) throw new Error('Missing composer.json in ' + directory);
-            return absolute;
-          });
-          if (new Set(resolved).size !== resolved.length) throw new Error('Composer directories must be unique.');
+          const resolved = ComposerDirectories.resolve(root, configured);
           const cache = await exec.getExecOutput('composer', ['--no-plugins', 'config', 'cache-files-dir'], { cwd: root, silent: true });
           const php = await exec.getExecOutput('php', ['-r', 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;'], { silent: true });
           core.setOutput('directories', resolved);
           core.setOutput('cache', cache.stdout.trim());
           core.setOutput('php-version', php.stdout.trim());
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.configuration.outputs.cache }}
         key: composer-${{ runner.os }}-${{ steps.configuration.outputs.php-version }}-${{ hashFiles(format('{0}/**/composer.json', inputs.working-directory), format('{0}/**/composer.lock', inputs.working-directory)) }}
