@@ -37,7 +37,7 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: version-file
@@ -62,7 +62,7 @@ runs:
       with:
         working-directory: ${{ steps.directory.outputs.workspace-relative-path }}
     - id: php
-      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
       env:
         COMPOSER_PROJECT_DIR: ${{ steps.directory.outputs.absolute-path }}
       with:

@@ -173,7 +173,7 @@ jobs:
               throw new Error('Declare a public Composer package without a hardcoded version.');
             }
       - id: verify
-        uses: hoverkraft-tech/ci-github-publish/actions/release/verify@9bdc7cb1abaa42bed6ecd66f48a742a22169a06a # 3.1.6
+        uses: hoverkraft-tech/ci-github-publish/actions/release/verify@6e5e8ea10078a0d4361e09c00b1490029b255c20 # 4.0.0
         with:
           tags: ${{ format('["{0}"]', inputs.tag) }}
           require-tags: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -187,7 +187,7 @@ jobs:
       contents: write
       pull-requests: read
     steps:
-      - uses: hoverkraft-tech/ci-github-publish/actions/release/create@9bdc7cb1abaa42bed6ecd66f48a742a22169a06a # 3.1.6
+      - uses: hoverkraft-tech/ci-github-publish/actions/release/create@6e5e8ea10078a0d4361e09c00b1490029b255c20 # 4.0.0
         with:
           tag: ${{ inputs.tag }}
           target-ref: ${{ github.sha }}

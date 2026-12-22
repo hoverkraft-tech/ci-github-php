@@ -55,7 +55,7 @@ lint-fix: ## Apply supported formatting fixes
 docs: ## Generate the README catalog and component guides
 	docker run --rm --user $(shell id -u):$(shell id -g) \
 		-v "$(CURDIR):/workspace" -w /workspace -e GITHUB_TOKEN \
-		ghcr.io/hoverkraft-tech/ci-dokumentor/cli:0.7.0 \
+		ghcr.io/hoverkraft-tech/ci-dokumentor/cli:0.7.1 \
 		generate --repository github --cicd github-actions \
 		--source README.md "actions/**/action.{yml,yaml}" ".github/workflows/!(__*).{yml,yaml}"
 
