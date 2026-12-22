@@ -48,7 +48,7 @@ jobs:
             }
       - id: plan
         if: "!startsWith(github.ref, 'refs/tags/')"
-        uses: hoverkraft-tech/ci-github-publish/actions/release/plan@9bdc7cb1abaa42bed6ecd66f48a742a22169a06a # 3.1.6
+        uses: hoverkraft-tech/ci-github-publish/actions/release/plan@6e5e8ea10078a0d4361e09c00b1490029b255c20 # 4.0.0
         with:
           config-overrides: ${{ inputs.release-config }}
           target-ref: ${{ github.sha }}
@@ -70,7 +70,7 @@ jobs:
             core.setOutput('tag', tag);
       - id: verify
         if: steps.identity.outputs.has-changes == 'true'
-        uses: hoverkraft-tech/ci-github-publish/actions/release/verify@9bdc7cb1abaa42bed6ecd66f48a742a22169a06a # 3.1.6
+        uses: hoverkraft-tech/ci-github-publish/actions/release/verify@6e5e8ea10078a0d4361e09c00b1490029b255c20 # 4.0.0
         with:
           tags: ${{ format('["{0}"]', steps.identity.outputs.tag) }}
           require-tags: ${{ startsWith(github.ref, 'refs/tags/') }}

@@ -24,7 +24,7 @@ jobs:
       actions: read
     steps:
       - name: Arrange - Download the generated documentation
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
         with:
           artifact-ids: ${{ needs.act.outputs.artifact-id }}
           path: _site
