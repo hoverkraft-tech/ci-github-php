@@ -34,7 +34,10 @@
 # It tests the newest compatible patch of every matching minor, including end-of-life
 # versions still allowed by the project. Prereleases are excluded. Missing or invalid
 # constraints and release-catalog failures stop discovery instead of choosing an arbitrary runtime.
-# The highest discovered version runs lint and package checks and contributes coverage.
+# Lint runs once on the newest PHP version by default. If a tool needs an older
+# runtime, put its version in `.php-version` in the project or repository root.
+# This changes only lint during automatic discovery. The newest version still
+# runs package checks and contributes coverage.
 # Set `php-versions` explicitly to override the matrix, for example `'["8.2", "8.5"]'`.
 # The highest numeric version is primary regardless of order. An empty entry uses the setup action,
 # which honors `.php-version` and Composer platform overrides before automatic discovery.
@@ -135,7 +138,7 @@ on:
         type: string
         default: .
       php-versions:
-        description: Optional JSON array overriding Composer-based PHP discovery. Empty discovers the newest stable compatible patch per minor. The highest version runs lint and package checks and contributes coverage. An empty entry uses the setup action default.
+        description: Optional JSON array overriding Composer-based PHP discovery. The highest explicit version runs lint and package checks and contributes coverage. An empty entry uses the setup action default.
         type: string
         default: ""
       extensions:
@@ -293,7 +296,11 @@ jobs:
       - uses: $/actions/setup-php
         with:
           working-directory: ${{ inputs.working-directory }}
-          php-version: ${{ needs.configuration.outputs.primary-version }}
+          # Let setup-php read the version file without repeating PHP discovery.
+          php-version: >-
+            ${{ (inputs.php-versions != '' || !hashFiles('.php-version', format('{0}/.php-version', inputs.working-directory)))
+                && needs.configuration.outputs.primary-version || '' }}
+          coverage: none
           extensions: ${{ inputs.extensions }}
           composer-directories: ${{ inputs.composer-directories }}
           ignore-scripts: ${{ inputs.ignore-scripts }}
