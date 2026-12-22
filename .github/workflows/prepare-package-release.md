@@ -36,7 +36,7 @@ on:
 permissions: {}
 jobs:
   prepare-package-release:
-    uses: hoverkraft-tech/ci-github-php/.github/workflows/prepare-package-release.yml@b76a229cc4699d0608ea98e28d6c0a416660fe86 # 3.0.0
+    uses: hoverkraft-tech/ci-github-php/.github/workflows/prepare-package-release.yml@db7b1b090b700e304dd243a33f76c5477241920b # 4.0.0
     permissions:
       contents: read
       pull-requests: read

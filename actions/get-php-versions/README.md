@@ -102,7 +102,7 @@ development image name for subsequent commands.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/get-php-versions@b76a229cc4699d0608ea98e28d6c0a416660fe86 # 3.0.0
+- uses: hoverkraft-tech/ci-github-php/actions/get-php-versions@db7b1b090b700e304dd243a33f76c5477241920b # 4.0.0
   with:
     # Project directory relative to the checkout.
     # Default: `.`
