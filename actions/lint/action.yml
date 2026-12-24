@@ -1,7 +1,8 @@
 # Run Composer lint checks after setup-php. The default looks for `lint:ci`,
 # then `lint`, then the individual `php-cs-fixer`, `rector` and `phpstan` scripts.
-# The individual checks use dry runs for PHP CS Fixer and Rector and collect
-# Checkstyle XML from PHP CS Fixer and PHPStan. Keep normal options in Composer.
+# PHP CS Fixer and Rector run in dry-run mode. PHP CS Fixer and PHPStan
+# produce Checkstyle XML. Rector reports rules and source locations without
+# uploading diffs. Keep normal options in Composer.
 # A plain `lint` script can run console checks such as `php -l`. Its exit status
 # is enforced even when it produces no report. A custom script such as `lint:ci`
 # must write a supported lint report under `CI_REPORTS_DIR`.
@@ -28,7 +29,7 @@ runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: prepare
@@ -63,7 +64,20 @@ runs:
           case "$check" in
             php-cs-fixer) "${run[@]}" -- --dry-run --format=checkstyle --show-progress=none > "$CI_REPORTS_DIR/$check.xml" ;;
             phpstan) "${run[@]}" -- --error-format=checkstyle --no-progress > "$CI_REPORTS_DIR/$check.xml" ;;
-            rector) "${run[@]}" -- --dry-run ;;
+            rector)
+              "${run[@]}" -- --dry-run --output-format=json --no-progress-bar |
+                jq -e '{
+                  source: {name: "Rector"},
+                  diagnostics: [
+                    (.file_diffs[]? as $file | $file.changes[]? |
+                      {file: $file.file, line, message: (.rector | split("\\") | last)}),
+                    (.errors[]? | {file, line, message: "Rector could not process this file."})
+                  ] | map({
+                    severity: "ERROR", message,
+                    location: {path: .file, range: {start: {line: (.line // 1)}}}
+                  })
+                }' > "$CI_REPORTS_DIR/rector.rdjson"
+              ;;
             *) "${run[@]}" ;;
           esac || status=$?
         done <<< "$CHECKS"
@@ -71,7 +85,7 @@ runs:
     - name: Prepare and retain reports
       id: reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}

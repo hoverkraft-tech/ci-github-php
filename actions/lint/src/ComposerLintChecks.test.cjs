@@ -3,7 +3,7 @@ const { describe, it } = require("node:test");
 const { ComposerLintChecks } = require("./ComposerLintChecks.cjs");
 
 describe("ComposerLintChecks", () => {
-  it("orders the Composer presets and collects only supported reports", () => {
+  it("requires one report per selected Composer preset", () => {
     // Arrange
     const scripts = {
       phpstan: "phpstan analyse",
@@ -18,6 +18,7 @@ describe("ComposerLintChecks", () => {
     assert.deepEqual(checks, ["php-cs-fixer", "rector", "phpstan"]);
     assert.deepEqual(reports, [
       { kind: "lint", pattern: "php-cs-fixer.xml" },
+      { kind: "lint", pattern: "rector.rdjson", format: "rdjson" },
       { kind: "lint", pattern: "phpstan.xml" },
     ]);
   });

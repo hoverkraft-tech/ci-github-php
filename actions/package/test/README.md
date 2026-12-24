@@ -14,6 +14,8 @@
 ## Overview
 
 Test the committed Composer distribution in an isolated production installation, respecting Git export rules. No release artifact is produced.
+The CI report records the check outcome even if commands only return an exit code.
+Commands can write supported test results to CI_REPORTS_DIR for test counts.
 
 <!-- overview:end -->
 <!-- usage:start -->
@@ -45,6 +47,13 @@ Test the committed Composer distribution in an isolated production installation,
 <!-- secrets:start -->
 <!-- secrets:end -->
 <!-- outputs:start -->
+
+## Outputs
+
+| **Output**               | **Description**                               |
+| ------------------------ | --------------------------------------------- |
+| **`report-artifact-id`** | CI report artifact ID for the package checks. |
+
 <!-- outputs:end -->
 <!-- badges:start -->
 

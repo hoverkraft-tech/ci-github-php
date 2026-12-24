@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      actions: read
       contents: read
     strategy:
       fail-fast: false
@@ -80,10 +81,23 @@ jobs:
             if [ "$FIXTURE" = mutated-archive ]; then printf modified >> "$PACKAGE_ARCHIVE_PATH"; fi
         env:
           FIXTURE: ${{ matrix.fixture }}
-      - name: Assert - Expected result and cleanup
+      - name: Assert - Download the package report
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.test.outputs.report-artifact-id }}
+          path: ${{ runner.temp }}/package-report
+      - name: Assert - Package status without synthetic tests and cleanup
         env:
           OUTCOME: ${{ steps.test.outcome }}
           FIXTURE: ${{ matrix.fixture }}
         run: |-
           if [ "$FIXTURE" = valid ]; then test "$OUTCOME" = success; else test "$OUTCOME" = failure; fi
           test -z "$(find "$RUNNER_TEMP" -maxdepth 1 -type d -name 'composer-test-*' -print -quit)"
+          jq -e --arg outcome "$OUTCOME" '
+            .outcome == $outcome and .kinds == ["test"] and .reports == []
+          ' "$RUNNER_TEMP/package-report/report.json"
+      - name: Assert - Discard the verified failure fixture
+        if: ${{ steps.test.outcome == 'failure' }}
+        uses: hoverkraft-tech/ci-github-common/actions/quality/discard-report-fixtures@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.test.outputs.report-artifact-id }}

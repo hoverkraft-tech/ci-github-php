@@ -20,14 +20,13 @@ const ComposerLintChecks = {
         "Declare a Composer lint script or select an existing one with command.",
       );
     }
-    const reports = checks
-      .filter((name) => name === "php-cs-fixer" || name === "phpstan")
-      .map((name) => ({ kind: "lint", pattern: `${name}.xml` }));
-    if (!reports.length)
-      reports.push({
-        kind: "lint",
-        optional: ["lint", "rector"].includes(checks[0]),
-      });
+    const reports = checks.map((name) => {
+      if (name === "rector")
+        return { kind: "lint", pattern: "rector.rdjson", format: "rdjson" };
+      if (name === "php-cs-fixer" || name === "phpstan")
+        return { kind: "lint", pattern: `${name}.xml` };
+      return { kind: "lint", optional: name === "lint" };
+    });
     return { checks, reports };
   },
 };
