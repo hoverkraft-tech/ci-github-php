@@ -17,8 +17,9 @@ Run PHP lint checks, fail on native errors and retain evidence for consolidated 
 
 Run Composer lint checks after setup-php. The default looks for `lint:ci`,
 then `lint`, then the individual `php-cs-fixer`, `rector` and `phpstan` scripts.
-The individual checks use dry runs for PHP CS Fixer and Rector and collect
-Checkstyle XML from PHP CS Fixer and PHPStan. Keep normal options in Composer.
+PHP CS Fixer and Rector run in dry-run mode. PHP CS Fixer and PHPStan
+produce Checkstyle XML. Rector reports rules and source locations without
+uploading diffs. Keep normal options in Composer.
 A plain `lint` script can run console checks such as `php -l`. Its exit status
 is enforced even when it produces no report. A custom script such as `lint:ci`
 must write a supported lint report under `CI_REPORTS_DIR`.

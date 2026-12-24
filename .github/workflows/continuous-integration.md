@@ -78,7 +78,8 @@ without installing the project, for example before isolated package checks.
 ### Report artifacts
 
 PHPUnit produces JUnit and, on the primary runtime, Cobertura. PHPStan and
-PHP CS Fixer produce Checkstyle. Rector and console lint use their exit status.
+PHP CS Fixer produce Checkstyle. Rector reports rules and source locations.
+Console-only lint scripts contribute their exit status.
 Custom scripts write reports under `CI_REPORTS_DIR` and collect coverage
 only when `CI_TEST_COVERAGE` is true. The lint and test actions
 validate these outputs and upload report artifacts, including after command failure.
@@ -87,7 +88,7 @@ The highest configured runtime collects coverage; all runtimes retain test resul
 Producer calls require contents: read and actions: read.
 
 The caller publishes those artifacts once with `publish-ci-reports.yml`.
-See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/7.0.2/.github/workflows/publish-ci-reports.md).
+See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/8.1.1/.github/workflows/publish-ci-reports.md).
 
 ### Generated application files and documentation
 
@@ -113,6 +114,8 @@ The test action validates `composer.json`, verifies declared PSR autoload paths,
 autoload files, and binaries, installs the archive in an isolated consumer with
 production dependencies, checks platform requirements, and loads the autoloader.
 Installation hooks and plugins remain disabled in that consumer.
+The report includes the package check outcome. Package commands may write
+native test results under `CI_REPORTS_DIR` to include counts.
 
 Distribution testing is disabled by default. Omit `package` or pass `"false"` to skip it.
 The input is a string, so boolean values must be quoted. A JSON object enables

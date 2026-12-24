@@ -1,5 +1,8 @@
 name: Test Composer package
-description: Test the committed Composer distribution in an isolated production installation, respecting Git export rules. No release artifact is produced.
+description: |
+  Test the committed Composer distribution in an isolated production installation, respecting Git export rules. No release artifact is produced.
+  The CI report records the check outcome even if commands only return an exit code.
+  Commands can write supported test results to CI_REPORTS_DIR for test counts.
 author: hoverkraft
 branding:
   icon: package
@@ -11,11 +14,15 @@ inputs:
   commands:
     description: Optional shell commands in the isolated consumer. vendor/bin is on PATH. PACKAGE_NAME, PACKAGE_INSTALL_PATH and PACKAGE_ARCHIVE_PATH identify the tested package. Installation disables plugins and scripts; cleanup runs after success or failure.
     default: ""
+outputs:
+  report-artifact-id:
+    description: CI report artifact ID for the package checks.
+    value: ${{ steps.reports.outputs.artifact-id }}
 runs:
   using: composite
   steps:
     - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - id: test
@@ -30,6 +37,8 @@ runs:
           const fs = require('node:fs');
           const path = require('node:path');
           const { createHash } = require('node:crypto');
+          const reports = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'package-reports-'));
+          core.setOutput('report-directory', reports);
           const cwd = process.env.DIRECTORY;
           const prefix = await exec.getExecOutput('git', ['rev-parse', '--show-prefix'], {cwd, silent: true});
           ComposerPackage.assertRepositoryRoot(prefix.stdout);
@@ -45,6 +54,7 @@ runs:
             ComposerPackage.assertArchiveEntries(source, entries.stdout);
             await exec.exec('unzip', ['-q', archive, '-d', source]);
             const name = ComposerPackage.validate(source);
+            core.setOutput('package', name);
             await exec.exec('composer', ['--no-interaction', '--no-plugins', 'validate', '--strict'], { cwd: source });
             const consumer = path.join(directory, 'consumer');
             await io.mkdirP(consumer);
@@ -63,7 +73,7 @@ runs:
             if (process.env.COMMANDS.trim()) {
               await exec.exec('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', process.env.COMMANDS], {
                 cwd: consumer,
-                env: { ...process.env, PATH: path.join(consumer, 'vendor', 'bin') + path.delimiter + process.env.PATH,
+                env: { ...process.env, CI_REPORTS_DIR: reports, PATH: path.join(consumer, 'vendor', 'bin') + path.delimiter + process.env.PATH,
                   PACKAGE_NAME: name, PACKAGE_INSTALL_PATH: installed, PACKAGE_ARCHIVE_PATH: archive },
               });
             }
@@ -72,3 +82,24 @@ runs:
           } finally {
             await io.rmRF(directory);
           }
+
+    - name: Retain Composer package checks
+      id: reports
+      if: ${{ !cancelled() && steps.test.outputs.report-directory != '' }}
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+      with:
+        directory: ${{ steps.test.outputs.report-directory }}
+        outcome: ${{ steps.test.outcome }}
+        definition: |
+          {
+            "name": "Composer package",
+            "project": ${{ toJSON(steps.directory.outputs.workspace-relative-path || '.') }},
+            "variant": {"package": ${{ toJSON(steps.test.outputs.package) }}},
+            "reports": [{"kind": "test", "optional": true}]
+          }
+    - name: Clean package reports
+      if: ${{ always() && steps.test.outputs.report-directory != '' }}
+      shell: bash
+      env:
+        REPORT_DIRECTORY: ${{ steps.test.outputs.report-directory }}
+      run: rm -rf -- "$REPORT_DIRECTORY"
