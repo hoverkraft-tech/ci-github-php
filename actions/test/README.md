@@ -29,7 +29,7 @@ Requires actions: read and contents: read. Publish once with publish-ci-reports.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-php/actions/test@ce1de33a20e028d3fbc3c3320f70034d5fde5fb5 # 4.0.1
+- uses: hoverkraft-tech/ci-github-php/actions/test@70a10dd47c52c7e8838e93b35d4bb9ed5165f3be # 4.1.0
   with:
     # Composer project directory, with its dependencies installed.
     # Default: `.`
